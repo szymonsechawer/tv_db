@@ -1349,6 +1349,6 @@ html[data-theme="jasny"] .st-t.st-avg b{color:#23863f;}
 .sx-bar i.hi{background:#e0a43c;}
 .sx-recs{margin-top:10px;}
 .sx-recs .sx-rec:first-of-type{border-top:1px solid var(--border);padding-top:8px;}
-/* Statystyki Ogólne: treść kafelków wyśrodkowana */
-#stat-tiles .st-t{text-align:center;}
-#stat-tiles .st-l{align-items:center;}
+/* Statystyki Ogólne: kafelek Odcinki wyśrodkowany */
+#stat-tiles .st-t.st-center{text-align:center;}
+#stat-tiles .st-t.st-center .st-l{align-items:center;}
