@@ -386,7 +386,8 @@ function applySeasonRatingsToItem(item){
 }
 
 // Tempo oglądania serialu liczone tylko z TEGO serialu: 10 ostatnich odcinków
-// odhaczonych pojedynczo w ciągu 90 dni (min. 5). Odhaczenia hurtowe (3+ odcinki
+// odhaczonych pojedynczo w ciągu 90 dni. Wymagane minimum zależy od długości
+// serialu: 30% odcinków, ale nie mniej niż 2 i nie więcej niż 5. Odhaczenia hurtowe (3+ odcinki
 // z identyczną datą - cały sezon, przeniesienie do Obejrzanych) są pomijane.
 // Zwraca też przedział (lo..hi odc./dzień) z tempa całości i nowszej połowy.
 const PACE_WINDOW_DAYS = 90, PACE_MIN_EPS = 5, PACE_LAST_EPS = 10;
@@ -400,7 +401,9 @@ function seriesPace(item){
   let last = 0;
   for (const se of item.seasons||[]) for (const e of se.episodes||[]) if (e.watched && (e.watchedAt||0) > last) last = e.watchedAt;
   const rec = paceTimestamps(item).filter(t=>t >= now - PACE_WINDOW_DAYS * 864e5).sort((a,b)=>b-a).slice(0, PACE_LAST_EPS);
-  if (rec.length < PACE_MIN_EPS) return {perDay: 0, last};
+  const total = (item.seasons||[]).reduce((a,se)=>a + (se.episodes||[]).filter(e=>!isEpisodeUnaired(e)).length, 0);
+  const need = Math.max(2, Math.min(PACE_MIN_EPS, Math.ceil(total * 0.3)));
+  if (rec.length < need) return {perDay: 0, last};
   const rate = (arr)=>arr.length / Math.max(7, (now - Math.min(...arr)) / 864e5);
   const all = rate(rec);
   const recent = rate(rec.slice(0, Math.ceil(rec.length / 2)));
