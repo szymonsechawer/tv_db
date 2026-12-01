@@ -386,8 +386,8 @@ function applySeasonRatingsToItem(item){
 }
 
 // Tempo oglądania serialu (odcinki dziennie) z ostatnich 30 dni.
-// Najpierw z tego serialu (min. 3 odcinki i ostatni nie starszy niż 60 dni),
-// a gdy za mało danych - z wszystkich seriali. Zwraca {perDay, own} albo null.
+// Z tego serialu (min. 3 odcinki w 30 dni). Gdy serial oglądany w ostatnich
+// 30 dniach, ale odcinków za mało - ogólne tempo. Gdy nieoglądany dłużej - perDay 0.
 const PACE_WINDOW_DAYS = 30, PACE_MIN_EPS = 3, PACE_STALE_DAYS = 60;
 function paceFromTimestamps(ts, now){
   const since = now - PACE_WINDOW_DAYS * 864e5;
@@ -402,15 +402,16 @@ function seriesPace(item){
   const own = [];
   for (const se of item.seasons||[]) for (const e of se.episodes||[]) if (e.watched && e.watchedAt) own.push(e.watchedAt);
   const last = own.length ? Math.max(...own) : 0;
-  if (last && (now - last) <= PACE_STALE_DAYS * 864e5) {
-    const p = paceFromTimestamps(own, now);
-    if (p > 0) return {perDay: p, own: true};
-  }
+  // serial nieoglądany od dawna (albo bez dat) - brak aktualnego tempa
+  if (!last || (now - last) > PACE_WINDOW_DAYS * 864e5) return {perDay: 0, own: true, last};
+  const p = paceFromTimestamps(own, now);
+  if (p > 0) return {perDay: p, own: true, last};
+  // serial oglądany w ostatnich 30 dniach, ale za mało odcinków - ogólne tempo
   const all = [];
   for (const it of db.items) {
     if (it.type !== TYPE_SERIES) continue;
     for (const se of it.seasons||[]) for (const e of se.episodes||[]) if (e.watched && e.watchedAt) all.push(e.watchedAt);
   }
-  const p = paceFromTimestamps(all, now);
-  return p > 0 ? {perDay: p, own: false} : null;
+  const pa = paceFromTimestamps(all, now);
+  return pa > 0 ? {perDay: pa, own: false, last} : {perDay: 0, own: true, last};
 }
