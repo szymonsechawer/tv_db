@@ -385,11 +385,11 @@ function applySeasonRatingsToItem(item){
   if (hasSeasonRatings(item)) item.rating = seasonRatingsAvg(item.seasons);
 }
 
-// Tempo oglądania serialu (odcinki dziennie) liczone tylko z TEGO serialu:
-// odcinki odhaczone w ostatnich 30 dniach (min. 3). Odhaczenia hurtowe
-// (kilka odcinków z identyczną godziną - cały sezon, przeniesienie do
-// Obejrzanych) są pomijane, bo nie mówią nic o tempie oglądania.
-const PACE_WINDOW_DAYS = 30, PACE_MIN_EPS = 3;
+// Tempo oglądania serialu liczone tylko z TEGO serialu: 10 ostatnich odcinków
+// odhaczonych pojedynczo w ciągu 90 dni (min. 5). Odhaczenia hurtowe (3+ odcinki
+// z identyczną datą - cały sezon, przeniesienie do Obejrzanych) są pomijane.
+// Zwraca też przedział (lo..hi odc./dzień) z tempa całości i nowszej połowy.
+const PACE_WINDOW_DAYS = 90, PACE_MIN_EPS = 5, PACE_LAST_EPS = 10;
 function paceTimestamps(item){
   const cnt = new Map(), ts = [];
   for (const se of item.seasons||[]) for (const e of se.episodes||[]) if (e.watched && e.watchedAt) { ts.push(e.watchedAt); cnt.set(e.watchedAt, (cnt.get(e.watchedAt)||0) + 1); }
@@ -397,11 +397,17 @@ function paceTimestamps(item){
 }
 function seriesPace(item){
   const now = Date.now();
-  const ts = paceTimestamps(item);
   let last = 0;
   for (const se of item.seasons||[]) for (const e of se.episodes||[]) if (e.watched && (e.watchedAt||0) > last) last = e.watchedAt;
-  const rec = ts.filter(t=>t >= now - PACE_WINDOW_DAYS * 864e5);
+  const rec = paceTimestamps(item).filter(t=>t >= now - PACE_WINDOW_DAYS * 864e5).sort((a,b)=>b-a).slice(0, PACE_LAST_EPS);
   if (rec.length < PACE_MIN_EPS) return {perDay: 0, last};
-  const span = Math.max(7, (now - Math.min(...rec)) / 864e5);
-  return {perDay: rec.length / span, last};
+  const rate = (arr)=>arr.length / Math.max(7, (now - Math.min(...arr)) / 864e5);
+  const all = rate(rec);
+  const recent = rate(rec.slice(0, Math.ceil(rec.length / 2)));
+  return {perDay: all, lo: Math.min(all, recent), hi: Math.max(all, recent), last};
+}
+function paceRoundDays(d){
+  if (d < 30) return Math.max(1, Math.round(d));
+  if (d < 100) return Math.round(d / 5) * 5;
+  return Math.round(d / 10) * 10;
 }

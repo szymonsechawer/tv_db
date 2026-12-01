@@ -374,8 +374,12 @@ function vdPaceTiles(c, leftCount, preview){
   }
   const wk = Math.round(pace.perDay * 7 * 10) / 10;
   const wkTxt = String(wk).replace(".", ",");
-  const days = Math.max(1, Math.ceil(leftCount / pace.perDay));
-  return `<div class="vd-pace"><div><small>Twoje tempo</small><b>${wkTxt} odc./tydz.</b></div><div><small>Do końca serialu</small><b>ok. ${fmtNum(days)} ${days === 1 ? "dzień" : "dni"}</b></div></div>`;
+  // przedział: szybsze i wolniejsze z dwóch temp, min. ±15% wokół środka
+  const mid = leftCount / pace.perDay;
+  const dLo = paceRoundDays(Math.min(leftCount / pace.hi, mid * 0.85));
+  const dHi = paceRoundDays(Math.max(leftCount / pace.lo, mid * 1.15));
+  const daysTxt = dLo === dHi ? `${fmtNum(dLo)} ${dLo === 1 ? "dzień" : "dni"}` : `${fmtNum(dLo)}–${fmtNum(dHi)} dni`;
+  return `<div class="vd-pace"><div><small>Twoje tempo</small><b>${wkTxt} odc./tydz.</b></div><div><small>Do końca serialu</small><b>ok. ${daysTxt}</b></div></div>`;
 }
 
 // Wiersz „Postęp … · zostało …” zawsze w jednej linii: zmniejsza czcionkę, aż się zmieści
