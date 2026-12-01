@@ -384,3 +384,33 @@ function inheritMainRatingToSeasons(item, exceptSeason){
 function applySeasonRatingsToItem(item){
   if (hasSeasonRatings(item)) item.rating = seasonRatingsAvg(item.seasons);
 }
+
+// Tempo oglądania serialu (odcinki dziennie) z ostatnich 30 dni.
+// Najpierw z tego serialu (min. 3 odcinki i ostatni nie starszy niż 60 dni),
+// a gdy za mało danych - z wszystkich seriali. Zwraca {perDay, own} albo null.
+const PACE_WINDOW_DAYS = 30, PACE_MIN_EPS = 3, PACE_STALE_DAYS = 60;
+function paceFromTimestamps(ts, now){
+  const since = now - PACE_WINDOW_DAYS * 864e5;
+  const rec = ts.filter(t=>t >= since);
+  if (rec.length < PACE_MIN_EPS) return 0;
+  const first = Math.min(...rec);
+  const span = Math.max(7, (now - first) / 864e5);
+  return rec.length / span;
+}
+function seriesPace(item){
+  const now = Date.now();
+  const own = [];
+  for (const se of item.seasons||[]) for (const e of se.episodes||[]) if (e.watched && e.watchedAt) own.push(e.watchedAt);
+  const last = own.length ? Math.max(...own) : 0;
+  if (last && (now - last) <= PACE_STALE_DAYS * 864e5) {
+    const p = paceFromTimestamps(own, now);
+    if (p > 0) return {perDay: p, own: true};
+  }
+  const all = [];
+  for (const it of db.items) {
+    if (it.type !== TYPE_SERIES) continue;
+    for (const se of it.seasons||[]) for (const e of se.episodes||[]) if (e.watched && e.watchedAt) all.push(e.watchedAt);
+  }
+  const p = paceFromTimestamps(all, now);
+  return p > 0 ? {perDay: p, own: false} : null;
+}
