@@ -134,7 +134,8 @@ function openAddWizard(){
           <div class="vd-poster">${poster ? `<img src="${poster}" alt="Okładka">` : `<span></span>`}</div>
           <div class="vd-info"><div class="vd-title"></div><div class="vd-meta"><span>${escapeHtml(year)}</span><span id="aw-fi"></span></div></div>
         </div></div></div></div>
-      <div class="vd-page vd-page-rest aw-rest"><div class="vd-page-title">Informacje</div><div class="aw-vl"><div class="aw-note">Wczytywanie…</div></div></div></div>`;
+      <div class="vd-page vd-page-rest aw-rest"><div class="vd-page-title">Informacje</div><div class="aw-vl"><div class="aw-note">Wczytywanie…</div></div></div>
+      ${type === TYPE_SERIES ? `<div class="vd-page vd-page-rest aw-rest"><div class="vd-page-title">Sezony i odcinki</div><div class="aw-seasons"><div class="aw-note">Wczytywanie…</div></div></div>` : ""}</div>`;
     body.querySelector(".vd-title").textContent = awHitTitle(hit);
     const fi = body.querySelector("#aw-fi");
     const vl = body.querySelector(".aw-vl");
@@ -142,7 +143,7 @@ function openAddWizard(){
     const want = hit.id;
     (async ()=>{
       try {
-        const d = await tmdbFetch((type === TYPE_MOVIE ? "/movie/" : "/tv/") + hit.id, {append_to_response: "credits"});
+        const d = await tmdbFetch((type === TYPE_MOVIE ? "/movie/" : "/tv/") + hit.id, {append_to_response: type === TYPE_MOVIE ? "credits,release_dates" : "credits,content_ratings"});
         if (hit.id !== want || !fi.isConnected) return;
         if (type === TYPE_MOVIE) {
           const m = d && d.runtime ? d.runtime : 0;
@@ -152,6 +153,8 @@ function openAddWizard(){
           fi.textContent = ns ? (year ? " · " : "") + `${ns} ${polishPlural(ns,"sezon","sezony","sezonów")}${ne ? ` · ${ne} odc.` : ""}` : "";
         }
         vl.innerHTML = awInfoList(type, d || {}, hit);
+        const sb = body.querySelector(".aw-seasons");
+        if (sb) awRenderSeasons(sb, hit.id, d || {});
         tmdbFetchWatchProviders(type, hit.id).then(wp=>{
           if (!wp || hit.id !== want || !vl.isConnected) return;
           const parts = [["Streaming", wp.flatrate], ["Wypożyczenie", wp.rent], ["Zakup", wp.buy]].filter(([,l])=>l && l.length);
@@ -163,7 +166,7 @@ function openAddWizard(){
         if (vl.isConnected) vl.innerHTML = hit.overview ? `<div class="vl-gh">Opis</div><div class="vl-grp"><div class="vl-desc">${escapeHtml(hit.overview)}</div></div>` : `<div class="aw-note">Brak informacji.</div>`;
       }
     })();
-    foot.innerHTML = `<div class="vd-page-dots aw-dots"><button type="button" class="on" aria-label="Strona 1"></button><button type="button" aria-label="Strona 2"></button></div><div class="aw-two"><button type="button" class="btn secondary aw-main" id="aw-undo">‹ Cofnij</button><button type="button" class="btn aw-main" id="aw-add">✓ Potwierdź</button></div>`;
+    foot.innerHTML = `<div class="vd-page-dots aw-dots">${Array.from({length: type === TYPE_SERIES ? 3 : 2}, (_, i)=>`<button type="button"${i===0 ? ' class="on"' : ""} aria-label="Strona ${i+1}"></button>`).join("")}</div><div class="aw-two"><button type="button" class="btn secondary aw-main" id="aw-undo">‹ Cofnij</button><button type="button" class="btn aw-main" id="aw-add">✓ Potwierdź</button></div>`;
     const dots = foot.querySelectorAll(".aw-dots button");
     dots.forEach((b,i)=>b.addEventListener("click", ()=>pagesEl.scrollTo({left: i * pagesEl.clientWidth, behavior: "smooth"})));
     pagesEl.addEventListener("scroll", ()=>{
@@ -212,6 +215,15 @@ function awInfoList(type, d, hit){
   let dn = null; try { dn = new Intl.DisplayNames(["pl"], {type:"region"}); } catch(e) {}
   const pc = (d.production_countries || []).map(c=>(dn && c.iso_3166_1 ? dn.of(c.iso_3166_1) : c.name)).filter(Boolean);
   if (pc.length) det += awRow(pc.length > 1 ? "Kraje produkcji" : "Kraj produkcji", esc(pc.join(", ")));
+  if (d.original_language) {
+    let ln = d.original_language;
+    try { ln = new Intl.DisplayNames(["pl"], {type:"language"}).of(d.original_language) || ln; } catch(e) {}
+    det += awRow("Język", esc(ln));
+  }
+  const cert = type === TYPE_MOVIE
+    ? (pickMovieCertification(d.release_dates, TMDB_WATCH_REGION) || pickMovieCertification(d.release_dates, "US"))
+    : (pickTvCertification(d.content_ratings, TMDB_WATCH_REGION) || pickTvCertification(d.content_ratings, "US"));
+  if (cert) det += awRow("Wiek", esc(formatAgeCertification(cert)));
   const gen = (d.genres || []).map(g=>g.name).filter(Boolean);
   if (gen.length) det += awRow("Gatunki", esc(gen.join(", ")));
   if (type === TYPE_MOVIE) {
@@ -224,6 +236,53 @@ function awInfoList(type, d, hit){
   const ov = String(d.overview || hit.overview || "").trim();
   if (ov) groups.push(["Opis", `<div class="vl-desc">${esc(ov)}</div>`]);
   return groups.length ? groups.map(([t, h])=>`<div class="vl-gh">${esc(t)}</div><div class="vl-grp">${h}</div>`).join("") : `<div class="aw-note">Brak informacji.</div>`;
+}
+
+// Trzecia strona kroku 3 (seriale): "Sezony i odcinki" - odcinki sezonu
+// pobierane z TMDb dopiero po rozwinięciu sezonu (pierwszy rozwinięty od razu)
+function awRenderSeasons(box, tvId, d){
+  const seasons = (d.seasons || []).filter(se=>(se.season_number||0) > 0).sort((a,b)=>a.season_number-b.season_number);
+  if (!seasons.length) { box.innerHTML = `<div class="aw-note">Brak sezonów.</div>`; return; }
+  box.innerHTML = "";
+  seasons.forEach((se, idx)=>{
+    const sb = document.createElement("div");
+    sb.className = "season-box";
+    sb.style.marginBottom = "8px";
+    const yr = se.air_date ? String(se.air_date).slice(0,4) : "";
+    sb.innerHTML = `<div class="season-title season-title-toggle"><span class="season-toggle-arrow">▶</span><span>Sezon ${se.season_number} (${se.episode_count || 0} odc.)</span></div>
+      ${yr ? `<div class="title-date season-sub" style="margin:0 0 6px 20px;"><span>${escapeHtml(yr)}</span></div>` : ""}
+      <div class="episodes-list" style="display:none;"></div>`;
+    const list = sb.querySelector(".episodes-list"), arrow = sb.querySelector(".season-toggle-arrow");
+    let loaded = false;
+    const toggle = async ()=>{
+      const open = list.style.display === "none";
+      list.style.display = open ? "" : "none";
+      arrow.textContent = open ? "▼" : "▶";
+      if (!open || loaded) return;
+      loaded = true;
+      list.innerHTML = `<div class="muted">Wczytywanie…</div>`;
+      try {
+        const eps = await tmdbSeasonEpisodes(tvId, se.season_number);
+        const typical = tvTypicalRuntime(d);
+        list.innerHTML = eps.length ? "" : `<div class="muted">Brak odcinków w tym sezonie.</div>`;
+        for (const ep of eps) {
+          const row = document.createElement("div");
+          const unaired = ep.air_date && ep.air_date > new Date().toISOString().slice(0,10);
+          row.className = "episode-row ep-static" + (unaired ? " ep-unaired" : "");
+          const mins = ep.runtime || typical || 0;
+          const right = unaired
+            ? `<span class="ep-air-info">${escapeHtml(formatDateDMY(ep.air_date))} · ${escapeHtml(formatDaysLabel(daysUntil(ep.air_date)))}</span>`
+            : (mins ? `<span class="ep-duration-static">${mins} min</span>` : "");
+          row.innerHTML = `<label><span class="ep-num">${ep.episode_number}.</span><span class="ep-title-static"></span></label>${right}`;
+          row.querySelector(".ep-title-static").textContent = ep.name || ("Odcinek " + ep.episode_number);
+          list.appendChild(row);
+        }
+      } catch(e) { loaded = false; list.innerHTML = `<div class="muted">Nie udało się wczytać odcinków.</div>`; }
+    };
+    sb.querySelector(".season-title-toggle").addEventListener("click", toggle);
+    box.appendChild(sb);
+    if (idx === 0) toggle();
+  });
 }
 
 function awHitTitle(r){ return (r && (r.title || r.name)) || ""; }
