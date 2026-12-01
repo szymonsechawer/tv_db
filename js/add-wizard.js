@@ -112,6 +112,7 @@ function openAddWizard(){
       row.querySelector("b").textContent = awHitTitle(r);
       const orig = r.original_title || r.original_name || "";
       row.querySelector("small").textContent = [year, orig && orig !== awHitTitle(r) ? orig : ""].filter(Boolean).join(" · ");
+      if (type === TYPE_SERIES) awFillSeasons(row, r.id, ()=>seq === searchSeq);
       addDoubleActivation(row, async ()=>{
         if (have) {
           const ok = await showConfirm("Już masz ten tytuł", `„${have.title}” jest już w bazie (${STATUS_LABELS[have.status||STATUS_WATCHING]}). Dodać mimo to?`);
@@ -168,6 +169,27 @@ function openAddWizard(){
   }
 
   render();
+}
+
+// Liczba sezonów i odcinków w wynikach wyszukiwania seriali (z TMDb, z pamięcią podręczną)
+const AW_TV_INFO = new Map();
+async function awFillSeasons(row, id, stillValid){
+  const rt = row.querySelector(".aw-rt");
+  if (!rt) return;
+  const line = document.createElement("small");
+  line.className = "aw-seas";
+  rt.appendChild(line);
+  try {
+    let info = AW_TV_INFO.get(id);
+    if (!info) {
+      const d = await tmdbFetch("/tv/" + id, {});
+      info = {ns: (d && d.number_of_seasons) || 0, ne: (d && d.number_of_episodes) || 0};
+      AW_TV_INFO.set(id, info);
+    }
+    if (!stillValid() || !line.isConnected) return;
+    line.textContent = info.ns ? `${info.ns} ${polishPlural(info.ns,"sezon","sezony","sezonów")}${info.ne ? ` · ${info.ne} odc.` : ""}` : "";
+    if (!info.ns) line.remove();
+  } catch(e) { line.remove(); }
 }
 
 function awHitTitle(r){ return (r && (r.title || r.name)) || ""; }

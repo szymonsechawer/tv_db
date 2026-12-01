@@ -1352,3 +1352,4 @@ html[data-theme="jasny"] .st-t.st-avg b{color:#23863f;}
 /* Statystyki Ogólne: kafelek Odcinki wyśrodkowany */
 #stat-tiles .st-t.st-center{text-align:center;}
 #stat-tiles .st-t.st-center .st-l{align-items:center;}
+.aw-r .aw-rt small.aw-seas{margin-top:1px;}
