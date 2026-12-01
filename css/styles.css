@@ -1181,6 +1181,12 @@ html[data-theme="jasny"] .aw-tag{border-color:rgba(0,0,0,.18);}
 .aw-fi{color:var(--text-light);font-size:15px;font-weight:600;margin-top:4px;min-height:1.3em;}
 .aw-body.aw-hero-mode{display:flex;flex-direction:column;}
 .aw-hero{flex:1;min-height:0;}
+.aw-pages{flex:1;min-height:0;}
+.aw-pages .aw-hero{flex:0 0 100%;display:flex;flex-direction:column;}
+.aw-pages .aw-hero .vd-hero{flex:1;display:flex;flex-direction:column;}
+.aw-pages .aw-hero .vd-top{flex:1;}
+.aw-rest{padding:0 2px 6px;}
+.aw-dots{justify-content:center;margin:0 0 10px;padding:0;}
 .aw-hero .vd-top{border-radius:16px;}
 /* Kreator: okno mieści się między paskiem stanu a dołem ekranu */
 .modal.aw-modal{height:min(760px,100%);max-height:100%;}
