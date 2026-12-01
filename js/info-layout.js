@@ -368,6 +368,10 @@ function vdPaceTiles(c, leftCount, preview){
   if (preview || !leftCount || c.status !== STATUS_WATCHING || typeof seriesPace !== "function") return "";
   const pace = seriesPace(c);
   if (!pace) return "";
+  if (!(pace.perDay > 0)) {
+    const ago = pace.last && typeof sxAgo === "function" ? sxAgo(pace.last) : "";
+    return `<div class="vd-pace"><div><small>Twoje tempo</small><b>brak</b></div><div><small>Ostatnio oglądany</small><b>${ago || "—"}</b></div></div>`;
+  }
   const wk = Math.round(pace.perDay * 7 * 10) / 10;
   const wkTxt = String(wk).replace(".", ",");
   const days = Math.max(1, Math.ceil(leftCount / pace.perDay));
