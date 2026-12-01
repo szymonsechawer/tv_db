@@ -284,7 +284,7 @@ function applyNewInfoLayout(overlay, ctx){
       const avg = known.length ? known.reduce((a,b)=>a+b,0)/known.length : 0;
       const leftMin = left.reduce((a,e)=>a+(e.duration>0 ? e.duration : avg), 0);
       const pct = total ? Math.round(watched/total*100) : 0;
-      if (total) progress = `<div class="vd-prog"><div class="vd-prog-row"><b>Postęp ${watched}/${total}</b><span>${left.length ? `zostało ${left.length} odc.${leftMin ? ` · ok. ${vdFmtMinutes(leftMin)}` : ""}` : "wszystko obejrzane"}</span></div><div class="vd-bar"><i style="width:${pct}%"></i></div></div>`;
+      if (total) progress = `<div class="vd-prog"><div class="vd-prog-row"><b>Postęp ${watched}/${total}</b><span>${left.length ? `zostało ${left.length} odc.${leftMin ? ` · ok. ${vdFmtMinutes(leftMin)}` : ""}` : "wszystko obejrzane"}</span></div><div class="vd-bar"><i style="width:${pct}%"></i></div>${vdPaceTiles(c, left.length, preview)}</div>`;
       const p = formatProgress(c);
       if (p.next && p.next !== "✓") nextCode = p.next.replace(" ", "");
     }
@@ -362,6 +362,17 @@ function applyNewInfoLayout(overlay, ctx){
   ctx.rerender = render;
 }
 
+
+// Dwa małe kafelki pod paskiem postępu: tempo oglądania i ile dni do końca serialu
+function vdPaceTiles(c, leftCount, preview){
+  if (preview || !leftCount || c.status !== STATUS_WATCHING || typeof seriesPace !== "function") return "";
+  const pace = seriesPace(c);
+  if (!pace) return "";
+  const wk = Math.round(pace.perDay * 7 * 10) / 10;
+  const wkTxt = String(wk).replace(".", ",");
+  const days = Math.max(1, Math.ceil(leftCount / pace.perDay));
+  return `<div class="vd-pace"><div><small>${pace.own ? "Twoje tempo" : "Ogólne tempo"}</small><b>${wkTxt} odc./tydz.</b></div><div><small>Do końca serialu</small><b>ok. ${fmtNum(days)} ${days === 1 ? "dzień" : "dni"}</b></div></div>`;
+}
 
 // Wiersz „Postęp … · zostało …” zawsze w jednej linii: zmniejsza czcionkę, aż się zmieści
 function vdFitProgRow(root){
