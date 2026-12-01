@@ -385,33 +385,23 @@ function applySeasonRatingsToItem(item){
   if (hasSeasonRatings(item)) item.rating = seasonRatingsAvg(item.seasons);
 }
 
-// Tempo oglądania serialu (odcinki dziennie) z ostatnich 30 dni.
-// Z tego serialu (min. 3 odcinki w 30 dni). Gdy serial oglądany w ostatnich
-// 30 dniach, ale odcinków za mało - ogólne tempo. Gdy nieoglądany dłużej - perDay 0.
-const PACE_WINDOW_DAYS = 30, PACE_MIN_EPS = 3, PACE_STALE_DAYS = 60;
-function paceFromTimestamps(ts, now){
-  const since = now - PACE_WINDOW_DAYS * 864e5;
-  const rec = ts.filter(t=>t >= since);
-  if (rec.length < PACE_MIN_EPS) return 0;
-  const first = Math.min(...rec);
-  const span = Math.max(7, (now - first) / 864e5);
-  return rec.length / span;
+// Tempo oglądania serialu (odcinki dziennie) liczone tylko z TEGO serialu:
+// odcinki odhaczone w ostatnich 30 dniach (min. 3). Odhaczenia hurtowe
+// (kilka odcinków z identyczną godziną - cały sezon, przeniesienie do
+// Obejrzanych) są pomijane, bo nie mówią nic o tempie oglądania.
+const PACE_WINDOW_DAYS = 30, PACE_MIN_EPS = 3;
+function paceTimestamps(item){
+  const cnt = new Map(), ts = [];
+  for (const se of item.seasons||[]) for (const e of se.episodes||[]) if (e.watched && e.watchedAt) { ts.push(e.watchedAt); cnt.set(e.watchedAt, (cnt.get(e.watchedAt)||0) + 1); }
+  return ts.filter(t=>cnt.get(t) < 3);
 }
 function seriesPace(item){
   const now = Date.now();
-  const own = [];
-  for (const se of item.seasons||[]) for (const e of se.episodes||[]) if (e.watched && e.watchedAt) own.push(e.watchedAt);
-  const last = own.length ? Math.max(...own) : 0;
-  // serial nieoglądany od dawna (albo bez dat) - brak aktualnego tempa
-  if (!last || (now - last) > PACE_WINDOW_DAYS * 864e5) return {perDay: 0, own: true, last};
-  const p = paceFromTimestamps(own, now);
-  if (p > 0) return {perDay: p, own: true, last};
-  // serial oglądany w ostatnich 30 dniach, ale za mało odcinków - ogólne tempo
-  const all = [];
-  for (const it of db.items) {
-    if (it.type !== TYPE_SERIES) continue;
-    for (const se of it.seasons||[]) for (const e of se.episodes||[]) if (e.watched && e.watchedAt) all.push(e.watchedAt);
-  }
-  const pa = paceFromTimestamps(all, now);
-  return pa > 0 ? {perDay: pa, own: false, last} : {perDay: 0, own: true, last};
+  const ts = paceTimestamps(item);
+  let last = 0;
+  for (const se of item.seasons||[]) for (const e of se.episodes||[]) if (e.watched && (e.watchedAt||0) > last) last = e.watchedAt;
+  const rec = ts.filter(t=>t >= now - PACE_WINDOW_DAYS * 864e5);
+  if (rec.length < PACE_MIN_EPS) return {perDay: 0, last};
+  const span = Math.max(7, (now - Math.min(...rec)) / 864e5);
+  return {perDay: rec.length / span, last};
 }
