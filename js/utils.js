@@ -402,6 +402,14 @@ function seriesPace(item){
   for (const se of item.seasons||[]) for (const e of se.episodes||[]) if (e.watched && (e.watchedAt||0) > last) last = e.watchedAt;
   const rec = ts.filter(t=>t >= now - PACE_WINDOW_DAYS * 864e5);
   if (rec.length < PACE_MIN_EPS) return {perDay: 0, last};
-  const span = Math.max(7, (now - Math.min(...rec)) / 864e5);
-  return {perDay: rec.length / span, last};
+  const rate = (arr)=>arr.length / Math.max(7, (now - Math.min(...arr)) / 864e5);
+  const all = rate(rec);
+  // przedział: tempo z całości i z nowszej połowy odcinków
+  const recent = rate(rec.slice().sort((a,b)=>b-a).slice(0, Math.ceil(rec.length / 2)));
+  return {perDay: all, lo: Math.min(all, recent), hi: Math.max(all, recent), last};
+}
+function paceRoundDays(d){
+  if (d < 30) return Math.max(1, Math.round(d));
+  if (d < 100) return Math.round(d / 5) * 5;
+  return Math.round(d / 10) * 10;
 }
