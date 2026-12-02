@@ -73,7 +73,7 @@ function initSettingsTab(){
     setDirty(true);
   });
   document.getElementById("set-refresh-titles").addEventListener("click", refreshAllEpisodeTitles);
-  document.getElementById("set-update-app").addEventListener("click", forceAppUpdate);
+  document.getElementById("set-update-app").addEventListener("click", openAppUpdateDialog);
   toggleSetPanel("set-key-row", "set-key-panel");
   toggleSetPanel("set-mem-row", "set-mem-panel");
   renderSettingsTab();
@@ -81,17 +81,26 @@ function initSettingsTab(){
   if (ts2) ts2.addEventListener("change", renderSettingsSummary);
 }
 
-async function forceAppUpdate(){
-  const btn = document.getElementById("set-update-app");
-  const statusEl = document.getElementById("set-update-status");
-  const setStatus = (msg, isErr)=>{
-    if (!statusEl) return;
-    statusEl.textContent = msg || "";
-    statusEl.classList.toggle("err", !!isErr);
-  };
-  if (btn) { btn.disabled = true; setBtnLabel(btn, "Aktualizowanie…"); }
-  setStatus("Czyszczenie pamięci podręcznej i pobieranie nowej wersji…");
+// Aktualizacja jak w aplikacji Budżet: okno z wersją w telefonie i na serwerze,
+// potem zapis danych, wyczyszczenie pamięci podręcznej i pobranie nowych plików.
+async function serverAppVersion(){
   try {
+    const r = await fetch("service-worker.js?v=" + Date.now(), {cache: "reload"});
+    const t = await r.text();
+    const m = t.match(/tv-db-shell-v(\d+(?:\.\d+)*)/);
+    return m ? m[1] : null;
+  } catch(e) { return null; }
+}
+function appVersionNum(v){
+  const p = String(v || "0").split(".").map(Number);
+  while (p.length < 3) p.push(0);
+  return p.slice(0, 3).reduce((a, x)=>a * 1000 + (x || 0), 0);
+}
+async function forceAppUpdate(setStatus){
+  setStatus = setStatus || (()=>{});
+  setStatus("Zapisuję dane i czyszczę pamięć podręczną…");
+  try {
+    if (typeof saveToLocalStorage === "function") saveToLocalStorage();
     if ("caches" in window) {
       const keys = await caches.keys();
       await Promise.all(keys.map(k => caches.delete(k)));
@@ -106,16 +115,52 @@ async function forceAppUpdate(){
       ...Array.from(document.querySelectorAll('script[src], link[rel="stylesheet"][href]'))
         .map(el => el.getAttribute("src") || el.getAttribute("href"))];
     await Promise.all(appFiles.map(u => fetch(u, {cache: "reload"}).catch(()=>{})));
-    setStatus("Pamięć wyczyszczona — przeładowuję aplikację…");
+    setStatus("Gotowe – uruchamiam ponownie…");
     setTimeout(()=>{
       const url = new URL(window.location.href);
       url.searchParams.set("upd", Date.now().toString());
       window.location.replace(url.toString());
     }, 400);
   } catch(err) {
-    if (btn) { btn.disabled = false; setBtnLabel(btn, "Aktualizacja"); }
-    setStatus(err.message || String(err), true);
+    setStatus("Nie udało się: " + (err.message || String(err)), true);
+    return false;
   }
+  return true;
+}
+function openAppUpdateDialog(){
+  const mine = typeof APP_BUILD !== "undefined" ? APP_BUILD : "";
+  const overlay = openOverlay(`
+    <div class="modal-header">Aktualizacja aplikacji</div>
+    <div class="modal-body">
+      <div class="set-grp">
+        <div class="set-row"><span class="set-n">Twoja wersja</span><span class="set-v">${escapeHtml(mine)}</span></div>
+        <div class="set-row"><span class="set-n">Wersja na serwerze</span><span class="set-v" id="upd-srv">sprawdzam…</span></div>
+      </div>
+      <p class="upd-hint" id="upd-st">Twoje dane (seriale, filmy, notatki, ustawienia) nie zostaną usunięte.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn secondary" id="upd-close">Zamknij</button>
+      <button class="btn" id="upd-go">Aktualizuj teraz</button>
+    </div>`);
+  const st = (m, bad)=>{ const p = overlay.querySelector("#upd-st"); if (!p) return; p.textContent = m; p.classList.toggle("err", !!bad); };
+  const go = overlay.querySelector("#upd-go");
+  const finish = ()=>{ closeOverlay(overlay); document.removeEventListener("keydown", onKey); };
+  function onKey(e){ if (!isTopOverlay(overlay)) return; if (e.key === "Escape") finish(); }
+  document.addEventListener("keydown", onKey);
+  overlay.querySelector("#upd-close").addEventListener("click", finish);
+  go.addEventListener("click", async ()=>{
+    go.disabled = true; go.textContent = "Aktualizowanie…";
+    const ok = await forceAppUpdate(st);
+    if (!ok) { go.disabled = false; go.textContent = "Aktualizuj teraz"; }
+  });
+  serverAppVersion().then(v=>{
+    const s = overlay.querySelector("#upd-srv");
+    if (!s) return;
+    if (!v) { s.textContent = "brak połączenia"; st("Połącz się z internetem, żeby sprawdzić nową wersję. Możesz też wymusić ponowne pobranie."); go.textContent = "Pobierz ponownie"; return; }
+    s.textContent = v;
+    if (appVersionNum(v) > appVersionNum(mine)) { s.classList.add("upd-new"); st("Jest nowa wersja – dotknij „Aktualizuj teraz”."); }
+    else { st("Masz najnowszą wersję. „Pobierz ponownie” i tak pobierze pliki od nowa."); go.textContent = "Pobierz ponownie"; }
+  });
 }
 
 async function refreshAllEpisodeTitles(){
