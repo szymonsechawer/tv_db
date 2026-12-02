@@ -528,16 +528,17 @@ function buildYearRecordsHtml(kind){
     <div class="yr-row">
       <span class="yr-y">${r.year}${r.live ? '<i>w trakcie</i>' : ''}</span>
       <span class="yr-bar"><span style="width:${((r.count||0)/max*100).toFixed(1)}%"></span></span>
-      <span class="yr-v">${fmtNum(r.count||0)} ${short(r.count)}<i>${escapeHtml(fmtDaysHours(r.minutes||0))}</i></span>
+      <span class="yr-v">${fmtNum(r.count||0)} ${short(r.count)}<i>${escapeHtml(fmtDaysHours(r.minutes||0))}</i>${(r.minutes||0) >= 1440 ? `<i class="yr-h">${fmtNum(Math.round((r.minutes||0)/60))} h</i>` : ""}</span>
     </div>`).join("");
   const best = rows.reduce((a,r)=> (r.count||0) > (a.count||0) ? r : a, rows[0]);
   const total = rows.reduce((a,r)=>a+(r.count||0), 0);
+  const totalMin = rows.reduce((a,r)=>a+(r.minutes||0), 0);
   const n = rows.length;
   return `<div class="yr-wrap ${isMov ? "st-mov" : "st-ser"}">
     <div class="st-t st-w"><small>Lata</small><div class="yr-list">${yearsHtml}</div></div>
     <div class="st-tiles" style="margin-top:8px;">
-      <div class="st-t"><small>Rekordowy rok</small><b>${best.year}</b><div class="st-l"><span>${fmtNum(best.count||0)} ${unitFull(best.count||0)}</span></div></div>
-      <div class="st-t"><small>Razem</small><b>${fmtNum(total)}</b><div class="st-l"><span>${unitFull(total)}</span><span>w ${n} ${polishPlural(n,"rok","lata","lat")}</span></div></div>
+      <div class="st-t"><small>Rekordowy rok</small><b>${best.year}</b><div class="st-l"><span>${fmtNum(best.count||0)} ${unitFull(best.count||0)}</span><span>${fmtNum(Math.round((best.minutes||0)/60))} h</span></div></div>
+      <div class="st-t"><small>Razem</small><b>${fmtNum(total)}</b><div class="st-l"><span>${unitFull(total)}</span><span>w ${n} ${polishPlural(n,"rok","lata","lat")}</span><span>${fmtNum(Math.round(totalMin/60))} h</span></div></div>
     </div>
   </div>`;
 }
