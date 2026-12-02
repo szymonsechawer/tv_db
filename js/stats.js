@@ -523,12 +523,10 @@ function buildYearRecordsHtml(kind){
   const rows = [{...current, live: true}];
   Object.keys(data).map(Number).filter(y=>Number.isInteger(y) && y !== current.year).sort((a,b)=>b-a)
     .forEach(y=>rows.push({...data[y], year: y}));
-  const max = Math.max(...rows.map(r=>r.count||0), 1);
   const yearsHtml = rows.map(r=>`
     <div class="yr-row">
       <span class="yr-y">${r.year}${r.live ? '<i>w trakcie</i>' : ''}</span>
-      <span class="yr-bar"><span style="width:${((r.count||0)/max*100).toFixed(1)}%"></span></span>
-      <span class="yr-v">${fmtNum(r.count||0)} ${short(r.count)}<i>${escapeHtml(fmtDaysHours(r.minutes||0))}</i>${(r.minutes||0) >= 1440 ? `<i class="yr-h">${fmtNum(Math.round((r.minutes||0)/60))} h</i>` : ""}</span>
+      <span class="yr-pills"><span class="yr-p yr-p-n">${fmtNum(r.count||0)} ${short(r.count)}</span><span class="yr-p yr-p-d">${escapeHtml(fmtDaysHours(r.minutes||0))}</span><span class="yr-p yr-p-h">${fmtNum(Math.round((r.minutes||0)/60))} h</span></span>
     </div>`).join("");
   const best = rows.reduce((a,r)=> (r.count||0) > (a.count||0) ? r : a, rows[0]);
   const total = rows.reduce((a,r)=>a+(r.count||0), 0);

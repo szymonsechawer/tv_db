@@ -1364,3 +1364,14 @@ html[data-theme="jasny"] .st-t.st-avg b{color:#23863f;}
 .vd-pace small{font-size:10.5px;line-height:1.2;color:var(--text-muted);white-space:nowrap;}
 .vd-pace b{font-size:13px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
 .yr-v i.yr-h{margin-top:1px;}
+/* Podsumowanie · Lata: wartości w kolorowych ramkach jednakowej wielkości */
+.yr-row{justify-content:space-between;}
+.yr-pills{display:grid;grid-template-columns:repeat(3,78px);gap:5px;flex:none;}
+.yr-p{box-sizing:border-box;height:28px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;padding:0 4px;}
+.yr-p-n{color:#5aa6ea;background:rgba(90,166,234,.15);border-color:rgba(90,166,234,.55);}
+.yr-p-d{color:#4cc06e;background:rgba(76,192,110,.15);border-color:rgba(76,192,110,.55);}
+.yr-p-h{color:#e0a43c;background:rgba(224,164,60,.15);border-color:rgba(224,164,60,.55);}
+.st-mov .yr-p-n{color:#e0a43c;background:rgba(224,164,60,.15);border-color:rgba(224,164,60,.55);}
+.st-mov .yr-p-h{color:#5aa6ea;background:rgba(90,166,234,.15);border-color:rgba(90,166,234,.55);}
+.yr-y{font-size:15px;}
+@media (max-width:370px){.yr-pills{grid-template-columns:repeat(3,72px);gap:4px;}.yr-p{font-size:11.5px;}}
