@@ -534,7 +534,7 @@ function buildYearRecordsHtml(kind){
   const n = rows.length;
   return `<div class="yr-wrap ${isMov ? "st-mov" : "st-ser"}">
     <div class="st-tiles">
-      <div class="st-t"><small>Rekordowy rok</small><b>${best.year}</b><div class="st-l"><span>${fmtNum(best.count||0)} ${unitFull(best.count||0)}</span><span>${fmtNum(Math.round((best.minutes||0)/60))} h</span></div></div>
+      <div class="st-t"><small>Rekordowy rok</small><b>${best.year}</b><div class="st-l"><span>${fmtNum(best.count||0)} ${unitFull(best.count||0)}</span>${(best.minutes||0) >= 1440 ? `<span>${escapeHtml(fmtDaysHours(best.minutes||0))}</span>` : ""}<span>${fmtNum(Math.round((best.minutes||0)/60))} h</span></div></div>
       <div class="st-t"><small>Razem</small><b>${fmtNum(total)}</b><div class="st-l"><span>${unitFull(total)}</span><span>w ${n} ${polishPlural(n,"rok","lata","lat")}</span><span>${fmtNum(Math.round(totalMin/60))} h</span></div></div>
     </div>
     <div class="st-t st-w" style="margin-top:8px;"><small>Lata</small><div class="yr-list">${yearsHtml}</div></div>
