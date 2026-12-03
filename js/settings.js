@@ -179,7 +179,7 @@ async function refreshAllEpisodeTitles(){
 
   btn.disabled = true;
   const oldLabel = getBtnLabel(btn);
-  let done = 0, updatedEpisodes = 0, updatedSeries = 0, updatedDesc = 0, updatedPosters = 0, updatedGenres = 0, updatedCast = 0, updatedCreators = 0, updatedOrigin = 0, updatedExtras = 0, updatedCollections = 0, updatedAge = 0, updatedDurations = 0, errors = 0;
+  let done = 0, updatedEpisodes = 0, updatedSeries = 0, updatedDesc = 0, updatedPosters = 0, updatedGenres = 0, updatedCast = 0, updatedCreators = 0, updatedOrigin = 0, updatedExtras = 0, updatedCollections = 0, updatedAge = 0, updatedDurations = 0, updatedTmdbRating = 0, errors = 0;
   const noMatchTitles = [];   // nie znaleziono powiązania z TMDb
   const noDescTitles = [];    // znaleziono powiązanie, ale brak opisu w TMDb
   const errorTitles = [];     // błąd podczas komunikacji z TMDb
@@ -250,12 +250,13 @@ async function refreshAllEpisodeTitles(){
         }
       }
 
-      if ((!item.production_companies || !item.production_companies.length) || !item.trailer_key) {
+      {   // zawsze: ocena TMDb odświeżana przy każdym „Sprawdź ponownie”
         try {
           let extraChanged = false;
-          if (!item.production_companies || !item.production_companies.length) {
+          {
             const extras = await tmdbFetchExtras(item.type, tid);
-            if (extras && extras.companies.length) { item.production_companies = extras.companies; extraChanged = true; }
+            if (extras && extras.companies.length && (!item.production_companies || !item.production_companies.length)) { item.production_companies = extras.companies; extraChanged = true; }
+            if (extras && applyTmdbVote(item, extras.vote)) updatedTmdbRating++;
           }
           if (!item.trailer_key) {
             const trailerKey = await tmdbFetchTrailerKey(item.type, tid);
@@ -325,7 +326,7 @@ async function refreshAllEpisodeTitles(){
 
   btn.disabled = false;
   setBtnLabel(btn, oldLabel);
-  const anyChange = updatedEpisodes>0 || updatedDesc>0 || updatedPosters>0 || updatedGenres>0 || updatedCast>0 || updatedCreators>0 || updatedOrigin>0 || updatedExtras>0 || updatedCollections>0 || updatedAge>0 || updatedDurations>0;
+  const anyChange = updatedEpisodes>0 || updatedDesc>0 || updatedPosters>0 || updatedGenres>0 || updatedCast>0 || updatedCreators>0 || updatedOrigin>0 || updatedExtras>0 || updatedCollections>0 || updatedAge>0 || updatedDurations>0 || updatedTmdbRating>0;
   if (anyChange) { saveToLocalStorage(); setDirty(true); renderAll(); }
 
   if (anyChange) {
@@ -340,6 +341,7 @@ async function refreshAllEpisodeTitles(){
     if (updatedExtras>0) parts.push(`${updatedExtras} ${updatedExtras===1?"komplet dodatkowych informacji":"kompletów dodatkowych informacji"} (wytwórnia, zwiastun)`);
     if (updatedDurations>0) parts.push(`${updatedDurations} ${updatedDurations===1?"czas odcinka":(updatedDurations%10>=2&&updatedDurations%10<=4&&!(updatedDurations%100>=12&&updatedDurations%100<=14)?"czasy odcinków":"czasów odcinków")}`);
     if (updatedAge>0) parts.push(`${updatedAge} ${updatedAge===1?"kategorię wiekową":(updatedAge%10>=2&&updatedAge%10<=4&&!(updatedAge%100>=12&&updatedAge%100<=14)?"kategorie wiekowe":"kategorii wiekowych")}`);
+    if (updatedTmdbRating>0) parts.push(`${updatedTmdbRating} ${updatedTmdbRating===1?"ocenę TMDb":(updatedTmdbRating%10>=2&&updatedTmdbRating%10<=4&&!(updatedTmdbRating%100>=12&&updatedTmdbRating%100<=14)?"oceny TMDb":"ocen TMDb")}`);
     if (updatedCollections>0) parts.push(`${updatedCollections} ${updatedCollections===1?"kolekcję":"kolekcji"} (nowe części)`);
     setStatus(`Gotowe: zaktualizowano ${parts.join(" oraz ")}` + (errors>0 ? ` (${errors} pozycji pominięto).` : "."));
   } else {

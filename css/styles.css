@@ -1379,3 +1379,8 @@ html[data-theme="jasny"] .st-t.st-avg b{color:#23863f;}
 .set-v.upd-new{color:#4cc06e;font-weight:700;}
 .upd-hint{margin:10px 4px 0;font-size:13px;color:var(--text-muted);line-height:1.45;}
 .upd-hint.err{color:#ff8a80;}
+/* Ocena widzów z TMDb w oknie informacji */
+.vd-rate .vd-tmdb{color:var(--text-muted);font-weight:400;}
+.vd-rate b + .vd-tmdb{margin-left:10px;}
+.vd-rate .vd-tmdb b{color:var(--text-light);}
+.vl-v .vl-muted{color:var(--text-muted);font-weight:400;}
