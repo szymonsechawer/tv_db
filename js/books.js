@@ -1238,7 +1238,7 @@ function gbNormalize(v){
 // Wtedy pomijamy Google do końca sesji i podpowiadamy dodanie darmowego klucza.
 let gbBlocked = false;
 function gbKey(){ return (db.settings && db.settings.gb_key) || ""; }
-function gbQuotaError(){ const e = new Error("Google Books: wyczerpany limit bez klucza – dodaj darmowy klucz w Ustawieniach"); e.quota = true; return e; }
+function gbQuotaError(){ const e = new Error("Google Books chwilowo niedostępne (limit zapytań) – wyniki z Open Library"); e.quota = true; return e; }
 async function gbSearch(q, opts){
   if (gbBlocked && !gbKey()) throw gbQuotaError();
   const key = gbKey() ? `&key=${encodeURIComponent(gbKey())}` : "";
@@ -1283,7 +1283,35 @@ function olNormalize(d){
     cover: olCover(d.cover_i, "M"), coverLarge: olCover(d.cover_i, "L"),
   };
 }
+// Wyszukiwanie po ISBN: dokładne wydanie (rok, wydawca, strony, okładka
+// tego wydania), a nie dane całego dzieła z pierwszego wydania.
+async function olEditionByIsbn(isbn){
+  const e = await fetchJsonRetry(`${OL_API}/isbn/${encodeURIComponent(isbn)}.json`, {timeout: 15000});
+  let authors = [];
+  try {
+    const keys = (e.authors||[]).map(a=>a.key).filter(Boolean).slice(0, 4);
+    if (!keys.length && e.works && e.works[0]) {
+      const w = await fetchJson(`${OL_API}${e.works[0].key}.json`);
+      keys.push(...(w.authors||[]).map(a=>a.author && a.author.key).filter(Boolean).slice(0, 4));
+    }
+    authors = (await Promise.all(keys.map(k=>fetchJson(`${OL_API}${k}.json`).then(a=>a.name||"").catch(()=>"")))).filter(Boolean);
+  } catch(_) {}
+  const year = (String(e.publish_date||"").match(/\d{4}/)||[""])[0];
+  const cov = (e.covers||[]).find(c=>c > 0);
+  const lang = ((e.languages||[])[0]||{}).key ? String(e.languages[0].key).split("/").pop() : "";
+  return {
+    src:"openlibrary", gb_id:"", ol_key: (e.works && e.works[0] && e.works[0].key) || "",
+    title: e.title || "", subtitle: e.subtitle || "", authors,
+    published: year, year, publisher: (e.publishers||[])[0] || "", pages: e.number_of_pages || 0, isbn,
+    language: lang === "pol" ? "pl" : lang, genres: (e.subjects||[]).filter(x=>typeof x === "string" && x.length < 30).slice(0,5), description: "",
+    cover: cov ? olCover(cov, "M") : "", coverLarge: cov ? olCover(cov, "L") : "",
+  };
+}
 async function olSearch(q, isIsbn){
+  if (isIsbn) {
+    try { const h = await olEditionByIsbn(cleanIsbn(q)); return h.title ? [h] : []; }
+    catch(e) { if (e.status === 404) return []; throw e; }
+  }
   const param = isIsbn ? `isbn=${encodeURIComponent(cleanIsbn(q))}` : `q=${encodeURIComponent(q)}`;
   const d = await fetchJsonRetry(`${OL_API}/search.json?${param}&limit=20&lang=pl&fields=${OL_FIELDS}`, {timeout: 20000});
   return (d.docs || []).map(olNormalize).filter(h=>h.title);
@@ -1312,8 +1340,10 @@ async function searchBooks(q, onUpdate){
   const isIsbn = looksLikeIsbn(query);
   const src = (db.settings && db.settings.source) || "both";
   const sources = [];
-  if (src !== "openlibrary") sources.push({name:"Google Books", run: ()=>gbSearch(isIsbn ? `isbn:${cleanIsbn(query)}` : query)});
-  if (src !== "google") sources.push({name:"Open Library", run: ()=>olSearch(query, isIsbn)});
+  const want = isIsbn ? cleanIsbn(query) : "";
+  const isbnMatch = (h)=>{ const c = cleanIsbn(h.isbn); return !want || !c || c === want || (want.length === 13 && want.slice(3,12) === c.slice(0,9)) || (c.length === 13 && c.slice(3,12) === want.slice(0,9)); };
+  if (src !== "openlibrary") sources.push({name:"Google Books", run: async ()=>(await gbSearch(isIsbn ? `isbn:${cleanIsbn(query)}` : query)).filter(isbnMatch).map(h=>isIsbn ? {...h, isbn: want} : h)});
+  if (src !== "google") { const ol = {name:"Open Library", run: ()=>olSearch(query, isIsbn)}; if (isIsbn) sources.unshift(ol); else sources.push(ol); }
   const lists = {}, errors = {};
   const pending = new Set(sources.map(s=>s.name));
   const merged = ()=>{
@@ -1343,6 +1373,7 @@ async function searchBooks(q, onUpdate){
     if (onUpdate) onUpdate({list: merged(), pending: [...pending], errors});
   }));
   const out = merged();
+  if (isIsbn) for (const h of out) if (!h.cover) { h.cover = `${OL_COVERS}/isbn/${want}-M.jpg?default=false`; h.coverLarge = `${OL_COVERS}/isbn/${want}-L.jpg?default=false`; }
   if (!out.length && Object.keys(errors).length === sources.length) throw Object.values(errors).find(e=>!e.quota) || Object.values(errors)[0];
   return out;
 }
