@@ -32,6 +32,7 @@
   }
   function locationTitle(){
     if (activeMain===TYPE_SERIES && activeStatus[TYPE_SERIES]===STATUS_UPCOMING && upcomingMode==="episodes") return "Seriale · Nadchodzące";
+    if (activeMain==="books" && typeof Books !== "undefined") return Books.title();
     if (activeMain===TYPE_MOVIE || activeMain===TYPE_SERIES) return `${TYPE_LABELS[activeMain]} · ${STATUS_LABELS[activeStatus[activeMain]]}`;
     return ({notes:"Notatki", stats:"Statystyki", summary:"Podsumowanie", flags:"Flagi świata", settings:"Ustawienia"})[activeMain] || "";
   }
@@ -71,6 +72,13 @@
         }
         item({label: STATUS_LABELS[st], count: countFor(type, st), active: activeMain===type && activeStatus[type]===st,
           onClick: ()=>{ switchMainTab(type); switchStatusTab(type, st); }});
+      }
+    }
+    if (typeof Books !== "undefined") {
+      section("Książki");
+      for (const st of Books.STATUS_ORDER) {
+        item({label: Books.STATUS_LABELS[st], count: Books.count(st), active: activeMain==="books" && Books.status===st,
+          onClick: ()=>Books.goBooks(st)});
       }
     }
     section("Więcej");
@@ -121,5 +129,6 @@
   const _sum = setUpcomingMode;
   setUpcomingMode = function(m){ _sum(m); refreshTitle(); };
   document.body.classList.add("menu-mode");
+  window.refreshMenuTitle = refreshTitle;
   refreshTitle();
 })();

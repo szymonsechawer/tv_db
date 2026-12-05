@@ -80,7 +80,18 @@ function renderGlobalSearch(){
   body.innerHTML = "";
   if (!on) return;
   const items = globalSearchItems(searchQuery);
-  document.getElementById("gs-head").textContent = `Wyniki (${items.length})`;
+  const bookHits = (typeof Books !== "undefined") ? Books.searchRows(searchQuery) : [];
+  document.getElementById("gs-head").textContent = `Wyniki (${items.length + bookHits.length})`;
+  for (const b of bookHits) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td class="col-title"><span class="gs-t"></span><span class="gs-y"></span></td>
+      <td class="col-gs"><span class="gs-kind">Książka</span><span class="gs-st gs-${escapeHtml(b.status)}">${escapeHtml(Books.STATUS_SHORT[b.status] || "")}</span></td>`;
+    tr.querySelector(".gs-t").textContent = b.title || "";
+    tr.querySelector(".gs-y").textContent = (b.authors||[])[0] || "";
+    tr.addEventListener("click", ()=>Books.openViewDialog(b.id));
+    body.appendChild(tr);
+  }
+  if (!items.length && bookHits.length) return;
   if (!items.length) {
     body.innerHTML = `<tr class="empty-row"><td colspan="2">Nic nie znaleziono.</td></tr>`;
     return;

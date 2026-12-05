@@ -1,0 +1,147 @@
+/* books.css — dodatki dla aplikacji książkowej (reszta wyglądu = styles.css z tv_db) */
+
+/* Motyw "Papier" — ciepłe, książkowe kolory */
+html[data-theme="papier"]{--bg-dark:#f4ecdc;--bg-darker:#ebe0cb;--bg-medium:#fffaf0;--bg-entry:#fffaf0;--accent:#8b4a2b;--accent-hover:#a35a37;--accent-pressed:#6e3a21;--text-light:#2b2118;--text-muted:#7a6a58;--border:#dccdb2;}
+html[data-theme="papier"],html[data-theme="papier"] body{background:#efe5d2;background-color:#efe5d2;}
+html[data-theme="papier"] .icon-btn img,html[data-theme="papier"] .menu-item img,html[data-theme="papier"] button img{filter:invert(.75) sepia(.5);opacity:.9;}
+html[data-theme="papier"] .btn.secondary{background:#ebe0cb;color:#2b2118;}
+html[data-theme="papier"] .vd-genres span,html[data-theme="papier"] .vd-status{background:#efe5d2;border:1px solid #dccdb2;}
+html[data-theme="papier"] .overlay{background:rgba(60,40,20,.35) !important;}
+html[data-theme="papier"] .aw-bt,html[data-theme="papier"] .aw-st,html[data-theme="papier"] .aw-r{border-color:rgba(60,40,20,.15);}
+
+body.menu-mode #subtabs-books{display:none !important;}
+
+/* Lista: autor pod tytułem, seria, forma */
+.bk-author{font-size:12.5px;color:var(--text-muted);margin-top:2px;font-weight:500;}
+.bk-series{font-size:11.5px;color:var(--text-muted);opacity:.85;margin-top:1px;font-style:italic;}
+.bk-fmt{display:inline-block;margin-top:4px;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:7px;background:#ffffff14;color:var(--text-muted);}
+html[data-theme="jasny"] .bk-fmt,html[data-theme="papier"] .bk-fmt{background:rgba(0,0,0,.06);}
+.row-poster-placeholder.bk-ph{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:var(--text-muted);}
+td.col-pages{text-align:right;white-space:nowrap;color:var(--text-muted);font-weight:600;}
+.bk-rcell{display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
+.bk-rcell small{font-size:11px;color:var(--text-muted);font-weight:500;white-space:nowrap;}
+.bk-prog{min-width:96px;}
+.poster-tile{position:relative;}
+.poster-badge{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:7px;}
+
+/* Wyniki wyszukiwania w bazie */
+.gs-st.gs-reading{color:#3b8fd9;}
+.gs-st.gs-read{color:#3ba55d;}
+.gs-st.gs-abandoned{color:#d9534f;}
+#gs-body .title-row-wrap{pointer-events:none;}
+
+/* Okno informacji */
+.bk-view .modal-body{height:min(660px, calc(100dvh - 140px));flex:0 0 auto;}
+.bk-view .vd-page-hero .vd-poster{width:auto;height:min(42dvh, 330px);max-width:70%;}
+.bk-view .vd-page-hero{overflow-y:auto;}
+.bk-st{background:color-mix(in srgb, var(--c) 22%, transparent) !important;color:var(--c);}
+.bk-cover-btn{border:none;cursor:pointer;color:var(--text-muted);font:inherit;font-weight:700;}
+.vd-page-hero .vd-actions{margin-top:2px;}
+.vd-act{min-height:40px;}
+.bk-ta{width:100%;box-sizing:border-box;resize:vertical;font:inherit;line-height:1.45;min-height:90px;}
+
+/* Aktualna strona */
+.bk-page-in{display:grid;grid-template-columns:64px 1fr 64px;gap:8px;}
+.bk-page-in .entry{text-align:center;font-size:22px;font-weight:800;}
+.bk-page-quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;justify-content:center;}
+.bk-page-pct{text-align:center;font-size:12.5px;margin-top:6px;}
+
+/* Edycja */
+.bk-form-top{display:flex;gap:14px;align-items:flex-start;margin-bottom:10px;}
+.bk-ecover{width:92px;aspect-ratio:2/3;flex:none;border-radius:10px;overflow:hidden;border:1px dashed var(--border);background:var(--bg-medium);color:var(--text-muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;}
+.bk-ecover img{width:100%;height:100%;object-fit:cover;display:block;}
+.bk-form-tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;}
+.bk-form-tt .entry{width:100%;box-sizing:border-box;}
+#ed-title{font-weight:700;font-size:16px;}
+.bk-form-btns{display:flex;gap:6px;flex-wrap:wrap;}
+.bk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 10px;margin:10px 0;}
+.bk-grid label,.bk-full{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--text-muted);}
+.bk-full{margin-bottom:9px;}
+.bk-grid .entry,.bk-full .entry{width:100%;box-sizing:border-box;min-width:0;font-size:15px;color:var(--text-light);}
+@media (min-width:640px){ .bk-grid{grid-template-columns:repeat(3,minmax(0,1fr));} }
+.bk-form .tmdb-status:empty{display:none;}
+
+/* Okładka: zdjęcie / zrzut ekranu z przycinaniem */
+.cp-cur{display:flex;justify-content:center;margin-bottom:12px;}
+.cp-cur img{width:110px;aspect-ratio:2/3;object-fit:cover;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.3);}
+.cp-list{display:flex;flex-direction:column;gap:8px;}
+.cp-act{display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;margin:0;min-height:46px;}
+.aw-hero .vd-info .btn{align-self:center;margin-top:4px;}
+.modal.aw-modal.aw-short{height:auto;max-height:calc(100% - 24px);}
+.crop-body{display:flex;flex-direction:column;align-items:center;}
+.crop-stage{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;margin:0 auto;}
+.crop-stage img{display:block;pointer-events:none;}
+.crop-box{position:absolute;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55);cursor:move;touch-action:none;}
+.crop-box .ch{position:absolute;width:28px;height:28px;border:4px solid var(--accent,#3b8fd9);box-sizing:border-box;touch-action:none;}
+.crop-box .tl{left:-4px;top:-4px;border-right:none;border-bottom:none;cursor:nwse-resize;}
+.crop-box .tr{right:-4px;top:-4px;border-left:none;border-bottom:none;cursor:nesw-resize;}
+.crop-box .bl{left:-4px;bottom:-4px;border-right:none;border-top:none;cursor:nesw-resize;}
+.crop-box .br{right:-4px;bottom:-4px;border-left:none;border-top:none;cursor:nwse-resize;}
+.crop-tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:12px;}
+
+/* Statystyki */
+.bk-stats{--st-c:#3b8fd9;}
+.bk-stats .st-tiles{margin-bottom:8px;}
+.bk-stats .stats-section{background:var(--bg-entry);border:1px solid var(--border);border-radius:14px;padding:12px;margin:0 0 8px;}
+.bk-stats .stats-section h3{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin:0 0 10px;padding:0;border:none;}
+.bk-stats .week-chart{height:120px;margin-bottom:0;}
+.bk-stats .week-chart-col.has-value .week-chart-bar{background:var(--st-c);}
+.bk-stats .week-chart-col.today .week-chart-bar{box-shadow:none;}
+.bk-stats .week-chart-col.today .week-chart-label{color:var(--st-c);}
+.bk-stats .week-chart-label{color:var(--text-muted);}
+.bk-stats .week-chart-col:not(.has-value) .week-chart-value{visibility:hidden;}
+.bk-stats .genre-stats-list{background:none;border:none;padding:0;gap:9px;}
+.bk-stats .genre-stat-row{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n p" "b b";gap:4px 10px;align-items:baseline;}
+.bk-stats .genre-stat-name{grid-area:n;width:auto;white-space:normal;}
+.bk-stats .genre-stat-pct{grid-area:p;width:auto;margin:0;color:var(--text-muted);font-weight:700;}
+.bk-stats .genre-bar-track{grid-area:b;height:7px;margin:0;}
+.bk-stats .genre-bar-fill{background:var(--st-c);}
+.bk-unit{font-size:15px;color:var(--text-muted);font-weight:700;}
+.bk-of{font-size:18px;}
+button.st-t{font:inherit;color:inherit;text-align:left;cursor:pointer;}
+.bk-goal-cta{font-size:17px !important;color:var(--accent);}
+.bk-years{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;}
+.bk-years .aw-tag{flex:none;}
+.bk-best{display:flex;flex-direction:column;gap:8px;}
+.bk-best-i{display:flex;align-items:center;gap:10px;background:none;border:none;padding:0;color:var(--text-light);font:inherit;text-align:left;cursor:pointer;}
+.bk-best-i img,.bk-best-i .aw-ph{width:40px;height:60px;border-radius:5px;object-fit:cover;flex:none;}
+.bk-best-i span{flex:1;min-width:0;}
+.bk-best-i b{display:block;font-size:14px;}
+.bk-best-i small{display:block;color:var(--text-muted);font-size:12px;}
+.bk-best-i em{font-style:normal;font-weight:800;color:#e0a43c;white-space:nowrap;}
+.bk-shelf{padding:0;}
+.bk-filter .aw-tag small{margin-left:3px;}
+
+/* Toast */
+#bk-toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:rgba(20,20,20,.94);color:#fff;padding:11px 18px;border-radius:14px;font-size:14px;font-weight:600;z-index:100000;box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;max-width:86vw;text-align:center;}
+#bk-toast.on{opacity:1;transform:translate(-50%,0);}
+@media (prefers-reduced-motion:reduce){ #bk-toast{transition:none;} }
+.bk-years{flex:none;min-height:40px;align-items:center;}
+.bk-stats{display:none;}
+.bk-stats.active{display:block;}
+.bk-view .vd-page-hero .vd-top-in{padding:14px 14px;gap:10px;}
+.bk-view .vd-page-hero .vd-poster{height:min(30dvh, 300px);}
+.bk-view .vd-page-hero .vd-title{font-size:21px;}
+.bk-view .vd-page-hero .vd-prog{margin-bottom:8px;}
+html[data-theme="papier"] .vd-bg,html[data-theme="jasny"] .vd-bg{opacity:.22;}
+html[data-theme="papier"] .progress-bar-track{background:rgba(60,40,20,.12);}
+html[data-theme="papier"] .bk-stats .st-bar{background:rgba(60,40,20,.1);}
+
+/* Formularz dodawania: bez okładki, formy, tagów i recenzji */
+.bk-adding .bk-edit-only{display:none !important;}
+
+/* tv_db: kreator z trzema kafelkami i nagłówki w statystykach książek */
+.aw-big{grid-template-columns:repeat(3,minmax(0,1fr));}
+.aw-bt{height:130px;}
+.bk-st-h{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);margin:18px 4px 8px;}
+.gs-st.gs-reading{color:#3b8fd9;}
+
+/* tv_db: książki bez okładek */
+.bk-edit .bk-ecover,.bk-edit .bk-form-btns{display:none !important;}
+.bk-view .bk-top .vd-top-in{padding:26px 18px;}
+.bk-view .bk-top .vd-title{font-size:26px;line-height:1.2;text-wrap:balance;}
+.bk-view .bk-top .bk-authors{font-size:16px;font-weight:600;color:var(--text-light);opacity:.85;}
+.bk-view .vd-page-hero .vd-top{min-height:160px;}
+.bk-best-i{padding:6px 0;border-top:1px solid var(--border);}
+.bk-best-i:first-child{border-top:none;}
+#subcontent-books .title-row-wrap{min-height:40px;}

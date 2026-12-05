@@ -948,6 +948,7 @@ function renderAll(){
   updateStats();
   updateDbBadge();
   if (typeof renderGlobalSearch === "function" && searchQuery.trim()) renderGlobalSearch();
+  if (typeof Books !== "undefined") Books.renderAll();
 }
 
 function getCurrentKey(){

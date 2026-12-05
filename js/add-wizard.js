@@ -15,7 +15,9 @@ function awStatusChoices(type){
   return TYPE_STATUS_ORDER[type].filter(s=>s!==STATUS_UPCOMING && s!==STATUS_AVAILABLE);
 }
 
+const AW_ICON_BOOK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg>`;
 function openAddWizard(){
+  if (activeMain === "books" && typeof Books !== "undefined") { Books.openAdd(); return; }
   let type = (activeMain === TYPE_MOVIE || activeMain === TYPE_SERIES) ? activeMain : TYPE_SERIES;
   let status = null;
   let hit = null;
@@ -65,10 +67,11 @@ function openAddWizard(){
       <div class="aw-big">
         <button type="button" class="aw-bt${type===TYPE_MOVIE?" on":""}" data-t="${TYPE_MOVIE}">${AW_ICON_FILM}<span>Film</span></button>
         <button type="button" class="aw-bt${type===TYPE_SERIES?" on":""}" data-t="${TYPE_SERIES}">${AW_ICON_TV}<span>Serial</span></button>
+        <button type="button" class="aw-bt" data-t="book">${AW_ICON_BOOK}<span>Książka</span></button>
       </div>
       <div class="aw-q aw-q2">Na którą listę?</div>
       <div class="aw-stl">${ch.map(s=>`<button type="button" class="aw-st${s===status?" on":""}" data-s="${s}"><span class="aw-dot" style="background:${(AW_STATUS_INFO[s]||{}).color||"#9aa5b1"}"></span><span class="aw-stt">${escapeHtml(STATUS_LABELS[s])}<small>${escapeHtml((AW_STATUS_INFO[s]||{}).sub||"")}</small></span><span class="aw-radio"></span></button>`).join("")}</div>`;
-    body.querySelectorAll(".aw-bt").forEach(b=>b.addEventListener("click", ()=>{ if (type !== b.dataset.t) { type = b.dataset.t; hit = null; } renderStep1(); }));
+    body.querySelectorAll(".aw-bt").forEach(b=>b.addEventListener("click", ()=>{ if (b.dataset.t === "book") { close(); Books.openAdd(); return; } if (type !== b.dataset.t) { type = b.dataset.t; hit = null; } renderStep1(); }));
     body.querySelectorAll(".aw-st").forEach(b=>b.addEventListener("click", ()=>{ status = b.dataset.s; renderStep1(); }));
     foot.innerHTML = `<button type="button" class="btn aw-main" id="aw-next">Dalej: wyszukaj tytuł ›</button>`;
     foot.querySelector("#aw-next").addEventListener("click", ()=>{ step = 2; render(); });

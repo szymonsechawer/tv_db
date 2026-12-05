@@ -20,6 +20,7 @@
 <meta name="format-detection" content="telephone=no">
 
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/books.css">
 <link rel="stylesheet" href="css/themes.css">
 <script>try{var _t=localStorage.getItem("tv_db_theme");if(_t)document.documentElement.setAttribute("data-theme",_t);}catch(e){}</script>
 </head>
@@ -42,6 +43,10 @@
 
   <div id="main-content">
     <div class="type-tab" id="tab-search"><div class="gs-scroll"><table class="data gs-table"><thead><tr><th class="col-title" id="gs-head">Wyniki</th><th class="col-gs">Rodzaj</th></tr></thead><tbody id="gs-body"></tbody></table></div></div>
+    <div class="type-tab" id="tab-books">
+      <div class="tabbar" id="subtabs-books"></div>
+      <div class="sub-content" id="subcontent-books"></div>
+    </div>
     <div class="type-tab" id="tab-movie">
       <div class="tabbar" id="subtabs-movie"></div>
       <div class="sub-content" id="subcontent-movie"></div>
@@ -78,6 +83,7 @@
         <button class="tab-btn" data-stats-tab="general">Ogólne</button>
         <button class="tab-btn" data-stats-tab="series">Seriale</button>
         <button class="tab-btn" data-stats-tab="movies">Filmy</button>
+        <button class="tab-btn" data-stats-tab="books">Książki</button>
       </div>
       <div class="sub-content" id="subcontent-stats">
         <div class="status-pane" id="pane-stats-general">
@@ -169,6 +175,13 @@
             <div class="genre-stats-list" id="stat-companies-movies-list"></div>
             <div class="muted" id="stat-companies-movies-empty" style="display:none;">Brak danych o wytwórniach — użyj przycisku „Sprawdź ponownie i zaktualizuj” w Ustawieniach, aby je pobrać.</div>
           </div>
+        </div>
+        <div class="status-pane bk-stats" id="pane-stats-books">
+          <div id="bk-st-general"></div>
+          <div class="bk-st-h">Wybrany rok</div>
+          <div id="bk-st-year"></div>
+          <div class="bk-st-h">Autorzy i gatunki</div>
+          <div id="bk-st-more"></div>
         </div>
         <div class="status-pane" id="pane-stats-series">
           <div class="st-tiles" id="stat-tiles-series"></div>
@@ -263,6 +276,13 @@
               </div>
               <div class="set-row"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span><span class="set-n">Ochrona przed usunięciem</span><span class="set-v" id="set-persist-val">—</span></div>
             </div>
+            <div class="set-lbl">Książki</div>
+            <div class="set-grp">
+              <button class="set-row" id="set-books-import-app" type="button"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/></svg></span><span class="set-n">Przenieś książki z aplikacji book_db</span><span class="set-chev">›</span></button>
+              <button class="set-row" id="set-books-export" type="button"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><span class="set-n">Eksportuj książki do CSV</span><span class="set-chev">›</span></button>
+              <button class="set-row" id="set-books-import" type="button"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg></span><span class="set-n">Importuj książki z CSV (Goodreads / Lubimy Czytać)</span><span class="set-chev">›</span></button>
+            </div>
+            <div class="tmdb-status set-status" id="set-books-status"></div>
             <div class="set-lbl">Aplikacja</div>
             <div class="set-grp">
               <button class="set-row" id="set-update-app" type="button"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><span class="set-n">Aktualizacja</span><span class="set-v" id="set-ver-val"></span><span class="set-chev">›</span></button>
@@ -293,6 +313,7 @@
 </div>
 
 <input type="file" id="file-input" accept="application/json,.json" style="display:none">
+<input type="file" id="csv-input" accept=".csv,text/csv" style="display:none">
 <div id="modal-root"></div>
 
 <!-- Moduły aplikacji - kolejność ładowania ma znaczenie: config/utils muszą być
@@ -316,6 +337,7 @@
 <script src="js/reminder.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/tabs.js"></script>
+<script src="js/books.js"></script>
 <script src="js/main.js"></script>
 <script src="js/menu.js"></script>
 

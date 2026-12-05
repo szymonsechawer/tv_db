@@ -42,9 +42,10 @@ function initTabs(){
 
 let activeStatsTab = "general";
 
-const STATS_TAB_ORDER = ["general","series","movies"];
+const STATS_TAB_ORDER = ["general","series","movies","books"];
 function switchStatsTab(tab, dir){
   activeStatsTab = tab;
+  if (tab === "books" && typeof Books !== "undefined") Books.renderStats();
   const bar = document.getElementById("subtabs-stats");
   bar.querySelectorAll(".tab-btn").forEach(b=>{
     b.classList.toggle("active", b.dataset.statsTab===tab);
@@ -87,7 +88,7 @@ function updateCheckButtonVisibility(){
   }
   const sortRow = document.getElementById("button-bar-sort-row");
   if (sortRow) {
-    const showSort = activeMain===TYPE_MOVIE || activeMain===TYPE_SERIES;
+    const showSort = activeMain===TYPE_MOVIE || activeMain===TYPE_SERIES || activeMain==="books";
     sortRow.style.display = showSort ? "" : "none";
   }
   if (typeof updateFilterButton === "function") updateFilterButton();
@@ -107,6 +108,8 @@ function switchMainTab(tab){
   document.getElementById(`tab-${tab}`).classList.add("active");
   if (tab===TYPE_MOVIE || tab===TYPE_SERIES) {
     switchStatusTab(tab, activeStatus[tab]);
+  } else if (tab==="books") {
+    if (typeof Books !== "undefined") Books.switchStatus(Books.status);
   } else if (tab==="notes") {
     renderNotesTab();
   } else if (tab==="stats") {
