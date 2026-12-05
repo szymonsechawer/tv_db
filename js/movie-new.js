@@ -18,8 +18,7 @@ function movieNewProvidersText(wp){
   const parts = [];
   if ((wp.flatrate||[]).length) parts.push(wp.flatrate.join(", "));
   const rb = [...new Set([...(wp.rent||[]), ...(wp.buy||[])])];
-  if (rb.length && !(wp.flatrate||[]).length) parts.push("wypożyczenie: " + rb.slice(0,3).join(", ") + (rb.length > 3 ? "…" : ""));
-  else if (rb.length) parts.push("+ wypożyczenie");
+  if (rb.length) parts.push("wypożyczenie: " + rb.join(", "));
   return parts.join(" · ");
 }
 
