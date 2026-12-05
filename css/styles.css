@@ -1391,3 +1391,5 @@ html[data-theme="jasny"] .st-t.st-avg b{color:#23863f;}
 .st-book .yr-p-n{color:#4cc06e;background:rgba(76,192,110,.15);border-color:rgba(76,192,110,.55);}
 .st-book .yr-p-d{color:#5aa6ea;background:rgba(90,166,234,.15);border-color:rgba(90,166,234,.55);}
 .st-book .yr-p-h{color:#e0a43c;background:rgba(224,164,60,.15);border-color:rgba(224,164,60,.55);}
+/* Ogólne: kafelki książek */
+#stat-tiles .st-t.st-book b{color:#3ba55d;}

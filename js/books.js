@@ -2259,6 +2259,7 @@ return {
   get status(){ return activeStatus; },
   STATUS_ORDER, STATUS_LABELS, STATUS_SHORT, STATUS_INFO,
   count: (s)=>db.items.filter(i=>i.status===s).length,
+  totals: ()=>({read: db.items.filter(i=>i.status===STATUS_READ).length, pages: db.items.reduce((a,i)=>a + pagesReadOf(i), 0), reading: db.items.filter(i=>i.status===STATUS_READING).length, readPages: db.items.filter(i=>i.status===STATUS_READ).reduce((a,i)=>a + (Number(i.pages)||0), 0)}),
   title: ()=>`Książki · ${STATUS_LABELS[activeStatus]}`,
 };
 })();
