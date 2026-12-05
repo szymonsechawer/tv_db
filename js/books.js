@@ -2237,7 +2237,6 @@ async function importFromBookApp(){
 }
 function bindSettings(){
   const on = (id, fn)=>{ const el = document.getElementById(id); if (el) el.addEventListener("click", fn); };
-  on("set-books-import-app", importFromBookApp);
   on("set-books-export", exportCsv);
   on("set-books-import", ()=>{ const i = document.getElementById("csv-input"); if (i) i.click(); });
   const ci = document.getElementById("csv-input");
