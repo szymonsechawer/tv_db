@@ -1272,7 +1272,6 @@ function shareList(entries, total, limit){
 function renderStats(){
   if (!document.getElementById("bk-st-general")) return;
   renderStatsGeneral();
-  renderStatsYear();
   renderStatsMore();
 }
 
@@ -1343,6 +1342,7 @@ function renderStatsGeneral(){
 
 function renderStatsYear(){
   const el = document.getElementById("bk-st-year");
+  if (!el) return;   // sekcja „Wybrany rok” usunięta ze statystyk
   const events = readEvents();
   const years = [...new Set(events.map(e=>e.year).filter(Boolean).concat([new Date().getFullYear()]))].sort((a,b)=>b-a);
   if (!years.includes(statsYear)) statsYear = years[0];
