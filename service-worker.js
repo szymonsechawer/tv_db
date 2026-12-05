@@ -1,6 +1,6 @@
 // tv_db - service worker: cache the app shell so it opens instantly offline.
 // Network calls to TMDb (api.themoviedb.org) always go to the network - never cached.
-const CACHE_NAME = "tv-db-shell-v3.11";
+const CACHE_NAME = "tv-db-shell-v3.12";
 const SHELL_FILES = [
   "./",
   "./index.html",
@@ -31,9 +31,9 @@ const SHELL_FILES = [
   "./js/tabs.js",
   "./js/main.js",
   "./js/menu.js",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/apple-touch-icon.png",
+  "./icons/icon-192-v2.png",
+  "./icons/icon-512-v2.png",
+  "./icons/apple-touch-icon-v2.png",
   "./icons/dodaj.png",
   "./icons/zapisz.png",
   "./icons/otworz.png",
