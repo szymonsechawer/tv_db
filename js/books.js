@@ -838,6 +838,23 @@ function openViewDialog(id){
     </div>`, {wide:true});
   overlay.classList.add("vd-new", "bk-view");
   overlay.querySelector(".vd-title").textContent = item.title || "(bez tytułu)";
+  // Strona 1 zawsze mieści się bez przewijania (jak w filmach i serialach):
+  // okładka zmniejsza się do miejsca, które zostaje po tekście i przyciskach.
+  const page1 = overlay.querySelector(".vd-page-hero");
+  function fitHero(){
+    const poster = page1 && page1.querySelector(".vd-poster");
+    if (!poster || !page1.clientHeight) return;
+    const wide = window.matchMedia("(min-width:700px)").matches;
+    const maxW = wide ? Math.min(page1.clientWidth * 0.5, 440) : Math.min(page1.clientWidth * 0.62, 260);
+    let h = maxW * 1.5;
+    const apply = ()=>{ poster.style.height = Math.floor(h) + "px"; poster.style.width = Math.floor(h / 1.5) + "px"; };
+    const fits = ()=> page1.scrollHeight <= page1.clientHeight + 1;
+    apply();
+    let guard = 120;
+    while (!fits() && h > 80 && guard--) { h -= 6; apply(); }
+  }
+  if (typeof ResizeObserver !== "undefined" && page1) new ResizeObserver(()=>fitHero()).observe(page1);
+  requestAnimationFrame(()=>requestAnimationFrame(fitHero));
   const orig = overlay.querySelector(".vd-orig"); if (orig) orig.textContent = item.subtitle;
   overlay.querySelector(".bk-authors").textContent = authorsText(item);
   const desc = overlay.querySelector(".vl-desc:not(.bk-review)"); if (desc) desc.textContent = item.description;
