@@ -886,10 +886,10 @@ function openViewDialog(id){
       if (JSON.stringify(item) !== before) {
         setDirty(true); renderAll();
         reopen();
-        showToast(`Uzupełniono: ${added.join(", ")}`);
+        showToast(`Uzupełniono: ${added.join(", ")}` + (bnLastError ? " · Biblioteka Narodowa nie odpowiedziała" : ""));
         return;
       }
-      refreshSt.textContent = "Wszystkie dostępne dane już są uzupełnione.";
+      refreshSt.textContent = "Wszystkie dostępne dane już są uzupełnione." + (bnLastError ? ` (Biblioteka Narodowa nie odpowiedziała: ${bnLastError})` : "");
     } catch(err) {
       refreshSt.textContent = "Nie udało się pobrać danych: " + (err.message || err);
     } finally {
@@ -1454,8 +1454,27 @@ function bnNormalize(rec, isbn){
     publish_place: bnClean((pub.a||[])[0]), series: bnClean((ser.a||[])[0]), series_no: ((String((ser.v||[])[0]||"").match(/\d+/))||[""])[0],
   };
 }
+// Przeglądarka może blokować bezpośrednie zapytania do BN z innej strony (CORS).
+// Wtedy próbujemy przez publiczne pośredniki – wysyłany jest tylko numer ISBN.
+const BN_PROXIES = [
+  u=>u,
+  u=>"https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
+  u=>"https://corsproxy.io/?url=" + encodeURIComponent(u),
+];
+let bnWorking = 0;   // zapamiętany sposób, który ostatnio zadziałał
+let bnLastError = "";
+async function bnFetch(url){
+  const order = [bnWorking, ...BN_PROXIES.keys()].filter((v,i,a)=>a.indexOf(v) === i);
+  let last;
+  for (const i of order) {
+    try { const d = await fetchJson(BN_PROXIES[i](url), {timeout: 12000}); bnWorking = i; bnLastError = ""; return d; }
+    catch(e) { last = e; }
+  }
+  bnLastError = (last && last.message) || "brak połączenia";
+  throw last || new Error("Biblioteka Narodowa: brak połączenia");
+}
 async function bnByIsbn(isbn){
-  const d = await fetchJson(`${BN_API}?isbnIssn=${encodeURIComponent(isbn)}&limit=5`, {timeout: 12000});
+  const d = await bnFetch(`${BN_API}?isbnIssn=${encodeURIComponent(isbn)}&limit=5`);
   const rec = (d.bibs || []).find(b=>!b.deleted) || null;
   return rec ? bnNormalize(rec, isbn) : null;
 }
