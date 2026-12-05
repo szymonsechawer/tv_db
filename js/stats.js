@@ -539,6 +539,37 @@ function buildYearRecordsHtml(kind){
   </div>`;
 }
 
+// Podsumowanie — Książki: przeczytane książki wg roku przeczytania (data końca),
+// liczba stron i średnia ocena. Bieżący rok zawsze na górze ("w trakcie").
+function buildBookYearsHtml(){
+  const books = Array.isArray(db.books) ? db.books : [];
+  const cy = new Date().getFullYear();
+  const by = new Map([[cy, {year: cy, count: 0, pages: 0, rsum: 0, rn: 0}]]);
+  for (const b of books) {
+    if (b.status !== "read" || !b.finished_date) continue;
+    const y = +String(b.finished_date).slice(0,4); if (!y) continue;
+    if (!by.has(y)) by.set(y, {year: y, count: 0, pages: 0, rsum: 0, rn: 0});
+    const r = by.get(y); r.count++; r.pages += Number(b.pages)||0;
+    const rt = Number(b.rating)||0; if (rt > 0) { r.rsum += rt; r.rn++; }
+  }
+  const rows = [...by.values()].sort((a,b)=>b.year-a.year).map(r=>({...r, live: r.year === cy}));
+  const avg = r=> r.rn ? (Math.round(r.rsum / r.rn * 10) / 10).toFixed(1).replace(".", ",") : "—";
+  const yearsHtml = rows.map(r=>`
+    <div class="yr-row">
+      <span class="yr-y">${r.year}${r.live ? '<i>w trakcie</i>' : ''}</span>
+      <span class="yr-pills"><span class="yr-p yr-p-n">${fmtNum(r.count)} ${polishPlural(r.count,"książka","książki","książek")}</span><span class="yr-p yr-p-d">${fmtNum(r.pages)} str.</span><span class="yr-p yr-p-h">śr. ${avg(r)}</span></span>
+    </div>`).join("");
+  const best = rows.reduce((a,r)=> r.count > a.count ? r : a, rows[0]);
+  const total = rows.reduce((a,r)=>a + r.count, 0);
+  return `<div class="yr-wrap st-book">
+    <div class="st-tiles">
+      <div class="st-t"><small>Rekordowy rok</small><b>${best.year}</b><div class="st-l"><span>${fmtNum(best.pages)} ${polishPlural(best.pages,"strona","strony","stron")}</span></div></div>
+      <div class="st-t"><small>Razem</small><b>${fmtNum(total)}</b><div class="st-l"><span>${polishPlural(total,"książka","książki","książek")}</span></div></div>
+    </div>
+    <div class="st-t st-w" style="margin-top:8px;"><small>Lata</small><div class="yr-list">${yearsHtml}</div></div>
+  </div>`;
+}
+
 function openYearRecordsDialog(kind){
   const title = kind==="movies" ? "Podsumowanie — Filmy" : "Podsumowanie — Seriale";
   const overlay = openOverlay(`
@@ -554,20 +585,22 @@ function openYearRecordsDialog(kind){
   document.addEventListener("keydown", onKey);
 }
 
-// Karta „Podsumowanie” (z menu, pod „Statystyki”) — Seriale / Filmy,
+// Karta „Podsumowanie” (z menu, pod „Statystyki”) — Seriale / Filmy / Książki,
 // przełączane przyciskami u góry albo przesunięciem palca.
 let activeSummaryKind = "episodes";
 function renderSummaryTab(dir){
   const box = document.getElementById("summary-content");
   if (!box) return;
-  box.innerHTML = buildYearRecordsHtml(activeSummaryKind);
+  box.innerHTML = activeSummaryKind === "books" ? buildBookYearsHtml() : buildYearRecordsHtml(activeSummaryKind);
   document.querySelectorAll("#subtabs-summary .tab-btn").forEach(b=>b.classList.toggle("active", b.dataset.sumTab === activeSummaryKind));
   box.classList.remove("swipe-in-l","swipe-in-r");
   if (dir) { void box.offsetWidth; box.classList.add(dir > 0 ? "swipe-in-l" : "swipe-in-r"); }
 }
 document.querySelectorAll("#subtabs-summary .tab-btn").forEach(b=>b.addEventListener("click", ()=>{
   const k = b.dataset.sumTab; if (k === activeSummaryKind) return;
-  activeSummaryKind = k; renderSummaryTab(k === "movies" ? 1 : -1);
+  const order = ["episodes","movies","books"];
+  const dir = order.indexOf(k) > order.indexOf(activeSummaryKind) ? 1 : -1;
+  activeSummaryKind = k; renderSummaryTab(dir);
 }));
 (function(){
   const area = document.getElementById("subcontent-summary");
@@ -577,8 +610,9 @@ document.querySelectorAll("#subtabs-summary .tab-btn").forEach(b=>b.addEventList
   area.addEventListener("touchend", e=>{
     const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - t0 > 800) return;
-    if (dx < 0 && activeSummaryKind === "episodes") { activeSummaryKind = "movies"; renderSummaryTab(1); }
-    else if (dx > 0 && activeSummaryKind === "movies") { activeSummaryKind = "episodes"; renderSummaryTab(-1); }
+    const order = ["episodes","movies","books"], i = order.indexOf(activeSummaryKind);
+    if (dx < 0 && i < order.length - 1) { activeSummaryKind = order[i+1]; renderSummaryTab(1); }
+    else if (dx > 0 && i > 0) { activeSummaryKind = order[i-1]; renderSummaryTab(-1); }
   }, {passive:true});
 })();
 

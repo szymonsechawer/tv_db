@@ -1384,3 +1384,8 @@ html[data-theme="jasny"] .st-t.st-avg b{color:#23863f;}
 .vd-rate b + .vd-tmdb{margin-left:10px;}
 .vd-rate .vd-tmdb b{color:var(--text-light);}
 .vl-v .vl-muted{color:var(--text-muted);font-weight:400;}
+/* Podsumowanie · Książki */
+.st-book b{color:#3ba55d;}
+.st-book .yr-p-n{color:#4cc06e;background:rgba(76,192,110,.15);border-color:rgba(76,192,110,.55);}
+.st-book .yr-p-d{color:#5aa6ea;background:rgba(90,166,234,.15);border-color:rgba(90,166,234,.55);}
+.st-book .yr-p-h{color:#e0a43c;background:rgba(224,164,60,.15);border-color:rgba(224,164,60,.55);}
