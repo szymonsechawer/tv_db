@@ -1908,19 +1908,6 @@ function renderStatsGeneral(){
   const rated = read.filter(i=>normalizeRating(i.rating));
   const avg = rated.length ? rated.reduce((s,i)=>s + normalizeRating(i.rating), 0) / rated.length : 0;
 
-  // Wyzwanie
-  const goal = Number((db.settings.goal||{})[y]) || 0;
-  let goalHtml = "";
-  if (goal) {
-    const n = thisYear.length, pct = Math.min(100, Math.round(n/goal*100));
-    const expected = goal * dayOfYear / (new Date(y,11,31) - new Date(y,0,1) + 86400000) * 86400000;
-    const diff = Math.round(n - expected);
-    const note = n >= goal ? "Cel osiągnięty! 🎉" : diff > 0 ? `${diff} ${pluralBooks(diff)} przed planem` : diff < 0 ? `${-diff} ${pluralBooks(-diff)} za planem` : "Dokładnie według planu";
-    goalHtml = `<div class="st-t st-w bk-goal"><small>Wyzwanie ${y}</small><b>${n} <span class="muted bk-of">/ ${goal}</span></b><div class="st-bar"><span class="st-bs" style="width:${pct}%"></span></div><div class="st-l"><span>${escapeHtml(note)} · ${pct}%</span></div></div>`;
-  } else {
-    goalHtml = `<button type="button" class="st-t st-w bk-goal bk-goal-set" id="st-set-goal"><small>Wyzwanie ${y}</small><b class="bk-goal-cta">Ustaw cel na ten rok ›</b></button>`;
-  }
-
   // Ten tydzień (strony dziennie)
   const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay()+6)%7));
   const DN = ["Pn","Wt","Śr","Cz","Pt","So","Nd"];
@@ -1943,7 +1930,6 @@ function renderStatsGeneral(){
   el.innerHTML = `<div class="st-tiles">
       ${tile("Przeczytane", fmtNum(events.length), [`${thisYear.length} w ${y} r.`, `${new Set(read.flatMap(i=>i.authors)).size} autorów`], "st-ser")}
       ${tile("Strony", fmtNum(totalPages), [`${fmtNum(yearPages)} w ${y} r.`, `≈ ${yearPages/dayOfYear < 10 ? (yearPages/dayOfYear).toFixed(1).replace(".",",") : fmtNum(yearPages/dayOfYear)} dziennie`], "st-mov")}
-      ${goalHtml}
       ${tile("Czytane teraz", reading.length, [leftReading ? `${fmtNum(leftReading)} str. do końca` : "—"], "st-ser")}
       ${tile("Do przeczytania", planned.length, [plannedPages ? `${fmtNum(plannedPages)} stron` : "—"], "st-mov")}
       ${tile("Średnia ocena", avg ? avg.toFixed(1).replace(".",",") : "—", [`${rated.length} ${polishPlural(rated.length,"ocena","oceny","ocen")}`])}
