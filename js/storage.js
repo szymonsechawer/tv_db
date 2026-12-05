@@ -220,6 +220,7 @@ function applyLoadedData(data){
     try { db.settings.tmdb_key = localStorage.getItem(TMDB_KEY_STORAGE) || ""; } catch(e){}
   }
   try { currentDbName = localStorage.getItem(STORAGE_NAME_KEY) || DEFAULT_DB_FILENAME; } catch(e){}
+  if (/^tv_db(\s*\(\d+\))?\.json$/i.test(currentDbName)) currentDbName = DEFAULT_DB_FILENAME;   // stara nazwa pliku → tv_book_db.json
 }
 function parseStored(raw){
   if (!raw) return null;
@@ -377,6 +378,7 @@ async function loadDbFromFile(file){
     if (!db.settings.tmdb_key) db.settings.tmdb_key = prevKey;
     renderSettingsTab();
     currentDbName = file.name || DEFAULT_DB_FILENAME;
+    if (/^tv_db(\s*\(\d+\))?\.json$/i.test(currentDbName)) currentDbName = DEFAULT_DB_FILENAME;
     setDirty(false);
     if (typeof saveRemReset === "function") saveRemReset();
     renderAll();
