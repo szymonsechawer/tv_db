@@ -1304,7 +1304,7 @@ function gbNormalize(v){
 // Wtedy pomijamy Google do końca sesji i podpowiadamy dodanie darmowego klucza.
 let gbBlocked = false;
 function gbKey(){ return (db.settings && db.settings.gb_key) || ""; }
-function gbQuotaError(){ const e = new Error("Google Books chwilowo niedostępne (limit zapytań) – wyniki z Open Library"); e.quota = true; return e; }
+function gbQuotaError(){ const e = new Error("Google Books chwilowo niedostępne (limit zapytań) – wyniki z pozostałych źródeł"); e.quota = true; return e; }
 async function gbSearch(q, opts){
   if (gbBlocked && !gbKey()) throw gbQuotaError();
   const key = gbKey() ? `&key=${encodeURIComponent(gbKey())}` : "";
@@ -1411,6 +1411,56 @@ async function olWorkDescription(key){
   } catch(e) { return ""; }
 }
 
+// ---------- Biblioteka Narodowa (data.bn.org.pl) ----------
+// Polskie wydania opisane w pełni: tłumacz, tytuł oryginału, wydanie, seria,
+// miejsce wydania. Szukamy po ISBN (rekord MARC 21).
+const BN_API = "https://data.bn.org.pl/api/institutions/bibs.json";
+function bnSub(rec, tag){
+  const out = [];
+  for (const f of ((rec.marc && rec.marc.fields) || [])) {
+    if (!f[tag] || typeof f[tag] !== "object") continue;
+    const m = {}; for (const sf of (f[tag].subfields || [])) for (const [k, v] of Object.entries(sf)) (m[k] = m[k] || []).push(String(v));
+    m._ind2 = f[tag].ind2; out.push(m);
+  }
+  return out;
+}
+const bnClean = s=>String(s||"").replace(/\s*[\/:;,.=]\s*$/, "").replace(/^\[|\]$/g, "").trim();
+const bnName = s=>{ const t = String(s||"").replace(/\(\d{3,4}-?\d{0,4}\)/g, "").replace(/\s*[\/:;,=]\s*$/, "").replace(/([a-ząćęłńóśźż]{2,})\.\s*$/i, "$1").trim(); const m = t.match(/^([^,]+),\s*(.+)$/); return m ? `${m[2].trim()} ${m[1].trim()}` : t; };
+function bnNormalize(rec, isbn){
+  const f245 = bnSub(rec, "245")[0] || {};
+  const title = bnClean((f245.a||[]).join(" ")), subtitle = bnClean((f245.b||[]).join(" "));
+  const resp = (f245.c||[]).join(" ");
+  // tłumacz: pola 700 z rolą tłumacza, a w zapasie opis odpowiedzialności z 245 $c
+  let tr = bnSub(rec, "700").filter(m=>/t[łl]umacz|przek|trl/i.test([...(m.e||[]), ...(m["4"]||[])].join(" "))).map(m=>bnName((m.a||[])[0]));
+  if (!tr.length) { const mm = resp.match(/(?:prze[łl]o[żz]y[łl]a?|prze[łl]\.|przek[łl]ad|t[łl]umaczy[łl]a?|t[łl]umaczenie|t[łl]\.)\s*(?:z\s+\S+\s+)?:?\s*([^;\[\]]+)/i); if (mm) tr = [bnClean(mm[1])]; }
+  let orig = "";
+  for (const m of bnSub(rec, "246")) if (/oryg/i.test((m.i||[]).join(" ")) || m._ind2 === "1") { orig = bnClean((m.a||[]).join(" ")); break; }
+  if (!orig) { const m = bnSub(rec, "765")[0]; if (m && m.t) orig = bnClean(m.t[0]); }
+  if (!orig) { const m = bnSub(rec, "240")[0]; if (m && m.a) orig = bnClean(m.a[0]); }
+  if (!orig && rec.title && rec.title.includes(" / ")) orig = bnClean(rec.title.split(" / ").slice(1).join(" / "));
+  const pub = bnSub(rec, "264")[0] || bnSub(rec, "260")[0] || {};
+  const year = (String((pub.c||[])[0] || rec.publicationYear || "").match(/\d{4}/)||[""])[0];
+  const pagesTxt = ((bnSub(rec, "300")[0]||{}).a||[""])[0];
+  const pageNums = (pagesTxt.match(/\d+/g)||[]).map(Number);
+  const ser = bnSub(rec, "490")[0] || {};
+  const authors = bnSub(rec, "100").map(m=>bnName((m.a||[])[0])).filter(Boolean);
+  return {
+    src:"bn", gb_id:"", ol_key:"",
+    title, subtitle, authors,
+    published: year, year, publisher: bnClean((pub.b||[])[0]), pages: pageNums.length ? Math.max(...pageNums.slice(0,2)) : 0, isbn,
+    language: rec.language === "polski" ? "pl" : "", genres: String(rec.genre||"").split(/\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ])/).map(x=>x.trim()).filter(Boolean).slice(0,4),
+    description: "", cover: "", coverLarge: "",
+    translator: tr.filter(Boolean).join(", "), original_title: orig, edition: bnClean(((bnSub(rec, "250")[0]||{}).a||[""])[0]),
+    publish_place: bnClean((pub.a||[])[0]), series: bnClean((ser.a||[])[0]), series_no: ((String((ser.v||[])[0]||"").match(/\d+/))||[""])[0],
+  };
+}
+async function bnByIsbn(isbn){
+  const d = await fetchJson(`${BN_API}?isbnIssn=${encodeURIComponent(isbn)}&limit=5`, {timeout: 12000});
+  const rec = (d.bibs || []).find(b=>!b.deleted) || null;
+  return rec ? bnNormalize(rec, isbn) : null;
+}
+const BN_EXTRA_KEYS = ["translator","original_title","edition","publish_place","series","series_no"];
+
 // ---------- Wspólne wyszukiwanie ----------
 function hitKey(h){
   const norm = s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"");
@@ -1430,6 +1480,7 @@ async function searchBooks(q, onUpdate){
   const isbnMatch = (h)=>{ const c = cleanIsbn(h.isbn); return !want || !c || c === want || (want.length === 13 && want.slice(3,12) === c.slice(0,9)) || (c.length === 13 && c.slice(3,12) === want.slice(0,9)); };
   if (src !== "openlibrary") sources.push({name:"Google Books", run: async ()=>(await gbSearch(isIsbn ? `isbn:${cleanIsbn(query)}` : query)).filter(isbnMatch).map(h=>isIsbn ? {...h, isbn: want} : h)});
   if (src !== "google") { const ol = {name:"Open Library", run: ()=>olSearch(query, isIsbn)}; if (isIsbn) sources.unshift(ol); else sources.push(ol); }
+  if (isIsbn) sources.unshift({name:"Biblioteka Narodowa", run: async ()=>{ const h = await bnByIsbn(want); return h && h.title ? [h] : []; }});
   const lists = {}, errors = {};
   const pending = new Set(sources.map(s=>s.name));
   const merged = ()=>{
@@ -1446,9 +1497,18 @@ async function searchBooks(q, onUpdate){
         if (!prev.ol_key && h.ol_key) prev.ol_key = h.ol_key;
         if (!prev.isbn && h.isbn) prev.isbn = h.isbn;
         if (!prev.genres.length && h.genres.length) prev.genres = h.genres;
+        if (!prev.publisher && h.publisher) prev.publisher = h.publisher;
+        if (!prev.description && h.description) prev.description = h.description;
+        for (const k of BN_EXTRA_KEYS) if (!prev[k] && h[k]) prev[k] = h[k];
         continue;
       }
       byKey.set(k, h); out.push(h);
+    }
+    // po ISBN to zawsze jedno wydanie - łączymy wyniki wszystkich źródeł w jeden
+    if (isIsbn && out.length > 1) {
+      const base = {...out[0]};
+      for (const h of out.slice(1)) for (const k of Object.keys(h)) if ((!base[k] || (Array.isArray(base[k]) && !base[k].length)) && h[k] && (!Array.isArray(h[k]) || h[k].length)) base[k] = h[k];
+      return [base];
     }
     return out;
   };
@@ -1474,6 +1534,9 @@ async function bookDetails(hit){
     }
   } catch(e) {}
   const isbn = cleanIsbn(h.isbn);
+  if (isbn && h.src !== "bn" && !h.translator) {
+    try { const b = await bnByIsbn(isbn); if (b) for (const k of [...BN_EXTRA_KEYS, "publisher", "pages"]) if (b[k] && !h[k]) h[k] = b[k]; } catch(_) {}
+  }
   if (isbn && !(h.translator || h.original_title || h.edition)) {
     try {
       const e = await fetchJson(`${OL_API}/isbn/${encodeURIComponent(isbn)}.json`, {timeout: 12000});
@@ -1657,7 +1720,7 @@ function openBookWizard(opts){
         vlRow("Seria", escapeHtml(h.series ? h.series + (h.series_no ? ` (tom ${h.series_no})` : "") : "")),
         vlRow("Wydawnictwo", escapeHtml(h.publisher)), vlRow("Wydanie", escapeHtml(h.edition)), vlRow("Rok wydania", escapeHtml(h.published)), vlRow("Miejsce wydania", escapeHtml(h.publish_place)), vlRow("Strony", h.pages ? String(h.pages) : ""),
         vlRow("Język", escapeHtml(langName(h.language))), vlRow("ISBN", escapeHtml(h.isbn)), vlRow("Gatunki", escapeHtml((h.genres||[]).join(", "))),
-        vlRow("Źródło", h.src === "google" ? "Google Books" : "Open Library")].join("");
+        vlRow("Źródło", h.src === "google" ? "Google Books" : h.src === "bn" ? "Biblioteka Narodowa" : "Open Library")].join("");
       const vl = body.querySelector(".aw-vl");
       vl.innerHTML = `<div class="vl-gh">Szczegóły</div><div class="vl-grp">${rows}</div>${h.description ? `<div class="vl-gh">Opis</div><div class="vl-grp"><div class="vl-desc"></div></div>` : ""}`;
       const d = vl.querySelector(".vl-desc"); if (d) d.textContent = h.description;
