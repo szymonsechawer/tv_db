@@ -188,7 +188,7 @@ function migrateItems(items){
     if (!(it.format in FORMATS)) it.format = "paper";
     it.started_date = isoOrNull(it.started_date);
     it.finished_date = isoOrNull(it.finished_date);
-    for (const k of ["published","publisher","isbn","language","description","cover","review","series","gb_id","ol_key"]) {
+    for (const k of ["published","publisher","isbn","language","description","cover","review","series","gb_id","ol_key","translator","original_title","edition","publish_place"]) {
       it[k] = (it[k] == null) ? "" : String(it[k]);
     }
     it.series_no = String(it.series_no || "");
@@ -776,9 +776,13 @@ function openViewDialog(id){
   const meta = [String(item.published||"").slice(0,4), pages ? `${pages} str.` : "", item.format !== "paper" ? FORMATS[item.format] : ""].filter(Boolean);
   const info = [
     vlRow("Autor", escapeHtml(authorsText(item))),
+    vlRow("Tytuł oryginału", escapeHtml(item.original_title)),
+    vlRow("Tłumacz", escapeHtml(item.translator)),
     vlRow("Seria", escapeHtml(item.series ? item.series + (item.series_no ? ` (tom ${item.series_no})` : "") : "")),
     vlRow("Wydawnictwo", escapeHtml(item.publisher)),
-    vlRow("Wydanie", escapeHtml(item.published ? formatDateDMY(item.published) : "")),
+    vlRow("Wydanie", escapeHtml(item.edition)),
+    vlRow("Data wydania", escapeHtml(item.published ? formatDateDMY(item.published) : "")),
+    vlRow("Miejsce wydania", escapeHtml(item.publish_place)),
     vlRow("Strony", pages ? String(pages) : ""),
     vlRow("Forma", item.format && item.format !== "paper" ? escapeHtml(FORMATS[item.format]) : ""),
     vlRow("Język", escapeHtml(langName(item.language))),
@@ -797,8 +801,10 @@ function openViewDialog(id){
     <div class="modal-body has-tabs">
       <div class="tab-scroll vd-paged"><div class="vd-pages">
         <div class="vd-page vd-page-hero"><div class="vd-hero">
-          <div class="vd-top bk-top">
+          <div class="vd-top bk-top${item.cover ? " has-bg" : ""}">
+            ${item.cover ? `<div class="vd-bg" style="background-image:url('${escapeHtml(item.cover)}')"></div>` : ""}
             <div class="vd-top-in">
+              ${item.cover ? `<div class="vd-poster"><img src="${escapeHtml(item.cover)}" alt="Okładka"></div>` : ""}
               <div class="vd-info">
                 <div class="vd-title"></div>
                 ${item.subtitle ? `<div class="vd-orig"></div>` : ""}
@@ -1061,6 +1067,10 @@ function openItemDialog({item, preset}){
           <label class="bk-edit-only">Forma<select class="entry" id="ed-format">${Object.entries(FORMATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
           <label>Data / rok wydania<input class="entry" id="ed-published" type="text" placeholder="np. 2019"></label>
           <label>Wydawnictwo<input class="entry" id="ed-publisher" type="text"></label>
+          <label>Tłumacz<input class="entry" id="ed-translator" type="text"></label>
+          <label>Tytuł oryginału<input class="entry" id="ed-orig" type="text"></label>
+          <label>Wydanie<input class="entry" id="ed-edition" type="text" placeholder="np. II"></label>
+          <label>Miejsce wydania<input class="entry" id="ed-place" type="text"></label>
           <label>ISBN<input class="entry" id="ed-isbn" type="text" inputmode="numeric"></label>
           <label>Seria / cykl<input class="entry" id="ed-series" type="text"></label>
           <label>Tom<input class="entry" id="ed-series-no" type="text" inputmode="numeric"></label>
@@ -1088,6 +1098,7 @@ function openItemDialog({item, preset}){
       set("#ed-status-sel", b.status); set("#ed-rating", String(normalizeRating(b.rating) ? Math.round(normalizeRating(b.rating)*2)/2 : 0));
       set("#ed-pages", b.pages || ""); set("#ed-cur", b.current_page || ""); set("#ed-start", b.started_date); set("#ed-fin", b.finished_date);
       set("#ed-format", b.format); set("#ed-published", b.published); set("#ed-publisher", b.publisher); set("#ed-isbn", b.isbn);
+      set("#ed-translator", b.translator); set("#ed-orig", b.original_title); set("#ed-edition", b.edition); set("#ed-place", b.publish_place);
       set("#ed-series", b.series); set("#ed-series-no", b.series_no); set("#ed-lang", b.language); set("#ed-rereads", (b.rereads||0) + 1);
       set("#ed-genres", (b.genres||[]).join(", ")); set("#ed-tags", (b.tags||[]).join(", ")); set("#ed-desc", b.description); set("#ed-review", b.review);
       paintCover(); syncVis();
@@ -1121,6 +1132,7 @@ function openItemDialog({item, preset}){
       b.started_date = $("#ed-start").value; b.finished_date = $("#ed-fin").value;
       b.format = $("#ed-format").value; b.published = $("#ed-published").value.trim(); b.publisher = $("#ed-publisher").value.trim();
       b.isbn = $("#ed-isbn").value.trim(); b.series = $("#ed-series").value.trim(); b.series_no = $("#ed-series-no").value.trim();
+      b.translator = $("#ed-translator").value.trim(); b.original_title = $("#ed-orig").value.trim(); b.edition = $("#ed-edition").value.trim(); b.publish_place = $("#ed-place").value.trim();
       b.language = $("#ed-lang").value.trim(); b.rereads = Math.max(0, (parseInt($("#ed-rereads").value, 10) || 1) - 1);
       b.genres = $("#ed-genres").value.split(",").map(s=>s.trim()).filter(Boolean);
       b.tags = $("#ed-tags").value.split(",").map(s=>s.trim()).filter(Boolean);
@@ -1299,12 +1311,32 @@ async function olEditionByIsbn(isbn){
   const year = (String(e.publish_date||"").match(/\d{4}/)||[""])[0];
   const cov = (e.covers||[]).find(c=>c > 0);
   const lang = ((e.languages||[])[0]||{}).key ? String(e.languages[0].key).split("/").pop() : "";
+  const ex = olEditionExtras(e);
   return {
     src:"openlibrary", gb_id:"", ol_key: (e.works && e.works[0] && e.works[0].key) || "",
     title: e.title || "", subtitle: e.subtitle || "", authors,
     published: year, year, publisher: (e.publishers||[])[0] || "", pages: e.number_of_pages || 0, isbn,
     language: lang === "pol" ? "pl" : lang, genres: (e.subjects||[]).filter(x=>typeof x === "string" && x.length < 30).slice(0,5), description: "",
     cover: cov ? olCover(cov, "M") : "", coverLarge: cov ? olCover(cov, "L") : "",
+    ...ex,
+  };
+}
+// Tłumacz, tytuł oryginału, wydanie, miejsce i seria z rekordu wydania Open Library.
+function olEditionExtras(e){
+  let tr = (e.contributors||[]).filter(c=>/t[łl]umacz|transl|przek/i.test(c.role||"")).map(c=>c.name).filter(Boolean);
+  if (!tr.length) {
+    const bs = String(e.by_statement||"") + " " + (e.contributions||[]).join(" ; ");
+    const m = bs.match(/(?:prze[łl](?:o[żz]y[łl](?:a)?|\.)?|t[łl]um(?:\.|aczenie|aczy[łl](?:a)?)?|translated by)\s*:?\s*([^;\[\]\/(]+?)(?:\s*[;\[\/(]|\.?\s*$)/i);
+    if (m) tr = [m[1].trim().replace(/[.,]$/, "")];
+  }
+  const ser = String((e.series||[])[0]||"").replace(/\s*;\s*(t\.|tom)?\s*\d+.*$/i, "").trim();
+  const serNo = (String((e.series||[])[0]||"").match(/;\s*(?:t\.|tom)?\s*(\d+)/i)||[])[1] || "";
+  return {
+    translator: tr.join(", "),
+    original_title: String(e.translation_of||"").trim(),
+    edition: String(e.edition_name||"").trim(),
+    publish_place: String((e.publish_places||[])[0]||"").replace(/[:;,.\s]+$/, ""),
+    series: ser, series_no: serNo,
   };
 }
 async function olSearch(q, isIsbn){
@@ -1387,6 +1419,15 @@ async function bookDetails(hit){
       for (const k of Object.keys(d)) if (d[k] && (!h[k] || (Array.isArray(h[k]) && !h[k].length) || k === "description" || k === "coverLarge")) h[k] = d[k];
     }
   } catch(e) {}
+  const isbn = cleanIsbn(h.isbn);
+  if (isbn && !(h.translator || h.original_title || h.edition)) {
+    try {
+      const e = await fetchJson(`${OL_API}/isbn/${encodeURIComponent(isbn)}.json`, {timeout: 12000});
+      const ex = olEditionExtras(e);
+      for (const k of Object.keys(ex)) if (ex[k] && !h[k]) h[k] = ex[k];
+      if (!h.ol_key && e.works && e.works[0]) h.ol_key = e.works[0].key;
+    } catch(_) {}
+  }
   if (!h.description && h.ol_key) h.description = await olWorkDescription(h.ol_key);
   return h;
 }
@@ -1435,6 +1476,8 @@ function mergeHitInto(b, h, onlyEmpty){
   put("pages", h.pages); put("published", h.published || h.year); put("publisher", h.publisher);
   put("isbn", h.isbn); put("language", h.language); put("genres", h.genres); put("description", h.description);
   put("cover", h.coverLarge || h.cover); put("gb_id", h.gb_id); put("ol_key", h.ol_key);
+  put("translator", h.translator); put("original_title", h.original_title); put("edition", h.edition); put("publish_place", h.publish_place);
+  put("series", h.series); put("series_no", h.series_no);
 }
 function hitRow(h, onPick, have){
   const row = document.createElement("button");
@@ -1556,7 +1599,9 @@ function openBookWizard(opts){
       body.querySelector(".vd-title").textContent = h.title + (h.subtitle ? `. ${h.subtitle}` : "");
       body.querySelector(".bk-authors").textContent = (h.authors||[]).join(", ");
       body.querySelector("#aw-fi").textContent = [h.year, h.pages ? `${h.pages} str.` : ""].filter(Boolean).join(" · ");
-      const rows = [vlRow("Wydawnictwo", escapeHtml(h.publisher)), vlRow("Wydanie", escapeHtml(h.published)), vlRow("Strony", h.pages ? String(h.pages) : ""),
+      const rows = [vlRow("Tytuł oryginału", escapeHtml(h.original_title)), vlRow("Tłumacz", escapeHtml(h.translator)),
+        vlRow("Seria", escapeHtml(h.series ? h.series + (h.series_no ? ` (tom ${h.series_no})` : "") : "")),
+        vlRow("Wydawnictwo", escapeHtml(h.publisher)), vlRow("Wydanie", escapeHtml(h.edition)), vlRow("Rok wydania", escapeHtml(h.published)), vlRow("Miejsce wydania", escapeHtml(h.publish_place)), vlRow("Strony", h.pages ? String(h.pages) : ""),
         vlRow("Język", escapeHtml(langName(h.language))), vlRow("ISBN", escapeHtml(h.isbn)), vlRow("Gatunki", escapeHtml((h.genres||[]).join(", "))),
         vlRow("Źródło", h.src === "google" ? "Google Books" : "Open Library")].join("");
       const vl = body.querySelector(".aw-vl");
@@ -1661,7 +1706,7 @@ function matchesSearch(i, q){
     const hay = foldPl((i.tags||[]).join(" "));
     return tokens.every(t=>hay.includes(t));
   }
-  const hay = foldPl([i.title, i.subtitle, authorsText(i), i.series, i.isbn, i.publisher, (i.tags||[]).join(" ")].join(" "));
+  const hay = foldPl([i.title, i.subtitle, authorsText(i), i.series, i.isbn, i.publisher, i.translator, i.original_title, (i.tags||[]).join(" ")].join(" "));
   return query.split(/[,\s]+/).filter(Boolean).every(t=>hay.includes(t));
 }
 
