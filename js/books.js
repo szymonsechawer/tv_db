@@ -823,6 +823,8 @@ function openViewDialog(id){
             ${info ? `<div class="vl-gh">Książka</div><div class="vl-grp">${info}</div>` : ""}
             <div class="vl-gh">Moje czytanie</div><div class="vl-grp">${mine}</div>
             ${item.description ? `<div class="vl-gh">Opis</div><div class="vl-grp"><div class="vl-desc"></div></div>` : ""}
+            <div class="tmdb-status" id="bk-refresh-status"></div>
+            <div style="margin-top:6px;"><button class="btn small secondary" id="bk-refresh-btn" type="button">Odśwież dane</button></div>
           </div>
         </div>
         ${item.review ? `<div class="vd-page vd-page-rest"><div class="vd-page-title">Moja recenzja</div>
@@ -859,6 +861,41 @@ function openViewDialog(id){
   overlay.querySelector(".bk-authors").textContent = authorsText(item);
   const desc = overlay.querySelector(".vl-desc:not(.bk-review)"); if (desc) desc.textContent = item.description;
   const rv = overlay.querySelector(".bk-review"); if (rv) rv.textContent = item.review;
+
+  // „Odśwież dane” (jak w filmach i serialach): pobiera dane książki z Google
+  // Books / Open Library (po ISBN, a bez niego po tytule i autorze) i uzupełnia
+  // tylko puste pola – niczego, co wpisałeś sam, nie nadpisuje.
+  const refreshBtn = overlay.querySelector("#bk-refresh-btn");
+  const refreshSt = overlay.querySelector("#bk-refresh-status");
+  refreshBtn.addEventListener("click", async ()=>{
+    refreshBtn.disabled = true; refreshBtn.textContent = "Pobieram…"; refreshSt.textContent = "";
+    try {
+      const isbn = cleanIsbn(item.isbn);
+      const q = isbn || [item.title, (item.authors||[])[0]].filter(Boolean).join(" ");
+      const list = q ? await searchBooks(q) : [];
+      const key = normTitleKey(item.title);
+      const hit = isbn ? list[0] : (list.find(h=>normTitleKey(h.title) === key) || list.find(h=>normTitleKey(h.title).startsWith(key)));
+      if (!hit) { refreshSt.textContent = "Nie znaleziono tej książki w Google Books ani Open Library."; return; }
+      const d = await bookDetails(hit);
+      const before = JSON.stringify(item);
+      const labels = {pages:"strony", published:"rok wydania", publisher:"wydawnictwo", isbn:"ISBN", language:"język", genres:"gatunki", description:"opis", cover:"okładkę",
+        translator:"tłumacza", original_title:"tytuł oryginału", edition:"wydanie", publish_place:"miejsce wydania", series:"serię", subtitle:"podtytuł", authors:"autora"};
+      const was = {}; for (const k of Object.keys(labels)) was[k] = JSON.stringify(item[k] || "");
+      mergeHitInto(item, d, true);
+      const added = Object.keys(labels).filter(k=>JSON.stringify(item[k] || "") !== was[k]).map(k=>labels[k]);
+      if (JSON.stringify(item) !== before) {
+        setDirty(true); renderAll();
+        reopen();
+        showToast(`Uzupełniono: ${added.join(", ")}`);
+        return;
+      }
+      refreshSt.textContent = "Wszystkie dostępne dane już są uzupełnione.";
+    } catch(err) {
+      refreshSt.textContent = "Nie udało się pobrać danych: " + (err.message || err);
+    } finally {
+      if (refreshBtn.isConnected) { refreshBtn.disabled = false; refreshBtn.textContent = "Odśwież dane"; }
+    }
+  });
 
   const pagesEl = overlay.querySelector(".vd-pages");
   const dots = overlay.querySelectorAll(".vd-page-dots button");
