@@ -134,19 +134,26 @@ function renderHome(){
     });
   }
   root.querySelectorAll(".hm-card[data-id]").forEach(card=>{
-    card.addEventListener("click", async (e)=>{
+    const open = async ()=>{
       const id = card.dataset.id, kind = card.dataset.kind;
-      const act = e.target.closest("[data-act]");
-      if (act) {
-        e.stopPropagation();
-        act.disabled = true;
-        try {
-          if (act.dataset.act === "page") await Books.updatePage(id);
-        } finally { if (activeMain === "home") renderHome(); }
-        return;
-      }
       if (kind === "book") Books.openViewDialog(id);
       else { await openViewDialog(id); if (activeMain === "home") renderHome(); }
+    };
+    // Przyciski w kafelku nie otwierają okna informacji.
+    card.querySelectorAll("button").forEach(btn=>{
+      btn.addEventListener("dblclick", (e)=>e.stopPropagation());
+      btn.addEventListener("touchend", (e)=>e.stopPropagation());
     });
+    card.addEventListener("click", async (e)=>{
+      const act = e.target.closest("[data-act]");
+      if (!act) return;   // pojedyncze dotknięcie kafelka nic nie robi
+      e.stopPropagation();
+      act.disabled = true;
+      try {
+        if (act.dataset.act === "page") await Books.updatePage(card.dataset.id);
+      } finally { if (activeMain === "home") renderHome(); }
+    });
+    // Okno informacji otwiera się po dwukrotnym dotknięciu kafelka.
+    addDoubleActivation(card, open);
   });
 }
