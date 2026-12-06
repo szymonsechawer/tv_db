@@ -1283,12 +1283,13 @@ function tile(label, value, lines, cls){
 function section(title, inner){ return `<div class="stats-section"><h3>${escapeHtml(title)}</h3>${inner}</div>`; }
 function barChart(cols, monthMode){
   const max = Math.max(1, ...cols.map(c=>c.v));
-  return `<div class="week-chart${monthMode ? " months" : ""}">${cols.map(c=>`<div class="week-chart-col${c.v>0?" has-value":""}${c.cur?" today":""}"><div class="week-chart-value">${c.v ? fmtNum(c.v) : ""}</div><div class="week-chart-bar-wrap"><div class="week-chart-bar" style="height:${Math.round(c.v/max*100)}%"></div></div><div class="week-chart-label">${escapeHtml(c.l)}</div></div>`).join("")}</div>`;
+  return `<div class="week-chart${monthMode ? " months" : ""}">${cols.map(c=>`<div class="week-chart-col${c.v>0?" has-value":""}${c.v>0&&c.v===max?" is-max":""}${c.cur?" today":""}"><div class="week-chart-value">${c.v ? fmtNum(c.v) : ""}</div><div class="week-chart-bar-wrap"><div class="week-chart-bar" style="height:${Math.round(c.v/max*100)}%"></div></div><div class="week-chart-label">${escapeHtml(c.l)}</div></div>`).join("")}</div>`;
 }
 function shareList(entries, total, limit){
   if (!entries.length) return `<div class="muted">Brak danych.</div>`;
   const max = entries[0][1];
-  return `<div class="genre-stats-list">${entries.slice(0, limit||10).map(([name, n])=>`<div class="genre-stat-row"><div class="genre-stat-name">${escapeHtml(name)}</div><div class="genre-bar-track"><div class="genre-bar-fill" style="width:${(n/max*100).toFixed(1)}%"></div></div><div class="genre-stat-pct">${n}</div></div>`).join("")}</div>`;
+  const gTop = Math.max(0, ...entries.map(e=>e[1]));
+  return `<div class="genre-stats-list">${entries.slice(0, limit||10).map(([name, n])=>`<div class="genre-stat-row"><div class="genre-stat-name">${escapeHtml(name)}</div><div class="genre-bar-track"><div class="genre-bar-fill${n===gTop?" is-max":""}" style="width:${(n/max*100).toFixed(1)}%"></div></div><div class="genre-stat-pct">${n}</div></div>`).join("")}</div>`;
 }
 
 function renderStats(){

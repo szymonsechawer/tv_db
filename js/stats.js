@@ -122,7 +122,7 @@ function renderPaneTiles(kind){
     const vals = fills.map(f=>parseFloat(f.dataset.pct || f.style.width) || 0);
     fills.forEach((f,i)=>{ if (!f.dataset.pct) f.dataset.pct = vals[i]; });
     const max = Math.max(...vals, 0.0001);
-    fills.forEach((f,i)=>{ f.style.width = (vals[i] / max * 100).toFixed(1) + "%"; });
+    fills.forEach((f,i)=>{ f.style.width = (vals[i] / max * 100).toFixed(1) + "%"; f.classList.toggle("is-max", vals[i] === max); });
   });
 }
 
@@ -328,7 +328,7 @@ function renderWeekChart(elId, kind, totalElId){
   const scaleMax = Math.max(max, 1);
   el.innerHTML = days.map(d=>{
     const pct = d.count>0 ? Math.max(Math.round((d.count/scaleMax)*100), 6) : 0;
-    const cls = "week-chart-col" + (d.count>0 ? " has-value" : "") + (d.isToday ? " today" : "");
+    const cls = "week-chart-col" + (d.count>0 ? " has-value" : "") + (d.count>0 && d.count===max ? " is-max" : "") + (d.isToday ? " today" : "");
     return `
       <div class="${cls}">
         <div class="week-chart-value">${d.count}</div>
@@ -443,7 +443,7 @@ function renderMonthChart(elId, kind, totalElId){
   const scaleMax = Math.max(max, 1);
   el.innerHTML = months.map(m=>{
     const pct = m.count>0 ? Math.max(Math.round((m.count/scaleMax)*100), 6) : 0;
-    const cls = "week-chart-col month-col" + (m.count>0 ? " has-value" : "") + (m.isCurrent ? " today" : "");
+    const cls = "week-chart-col month-col" + (m.count>0 ? " has-value" : "") + (m.count>0 && m.count===max ? " is-max" : "") + (m.isCurrent ? " today" : "");
     return `
       <div class="${cls}">
         <div class="week-chart-value">${m.count}</div>
@@ -1097,3 +1097,23 @@ function renderTodoTime(){
   el("stat-todo-total").textContent = parts.join(" i ");
   el("stat-todo-note").textContent = t.estimated ? `Dla ${t.estimated} pozycji bez czasu trwania przyjęto średni czas.` : "";
 }
+
+// Ogólne: najdłuższy pasek na każdej liście (gatunki, kraje…) na żółto.
+(function(){
+  function mark(root){
+    root.querySelectorAll(".genre-stats-list").forEach(list=>{
+      const fills = [...list.querySelectorAll(".genre-bar-fill")];
+      const vals = fills.map(f=>parseFloat(f.style.width) || 0);
+      const max = Math.max(0, ...vals);
+      fills.forEach((f,i)=>{ const on = max > 0 && vals[i] === max; if (f.classList.contains("is-max") !== on) f.classList.toggle("is-max", on); });
+    });
+  }
+  function init(){
+    const pane = document.getElementById("pane-stats-general");
+    if (!pane || typeof MutationObserver === "undefined") return;
+    let t = null;
+    new MutationObserver(()=>{ clearTimeout(t); t = setTimeout(()=>mark(pane), 30); }).observe(pane, {childList:true, subtree:true});
+    mark(pane);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();

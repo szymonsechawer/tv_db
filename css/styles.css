@@ -1393,3 +1393,28 @@ html[data-theme="jasny"] .st-t.st-avg b{color:#23863f;}
 .st-book .yr-p-h{color:#e0a43c;background:rgba(224,164,60,.15);border-color:rgba(224,164,60,.55);}
 /* Ogólne: kafelki książek */
 #stat-tiles .st-t.st-book b{color:#3ba55d;}
+
+/* ===== Kolory statystyk: Seriale niebieski, Filmy zielony, Książki czerwony; największy słupek żółty ===== */
+#pane-stats-series{--st-c:#3b8fd9;--st-hi:#e0a43c;}
+#pane-stats-movies{--st-c:#4cc06e;--st-hi:#e0a43c;}
+#pane-stats-books{--st-c:#e5534b;--st-hi:#e0a43c;}
+:is(#pane-stats-series,#pane-stats-movies,#pane-stats-books) :is(.st-t b,.st-t.st-avg b,.st-wp .wp-row b,.sx-mini b,.sx-rec > b){color:var(--st-c) !important;}
+:is(#pane-stats-series,#pane-stats-movies,#pane-stats-books) .st-wp .wp-row em{color:var(--st-c);}
+:is(#pane-stats-series,#pane-stats-movies,#pane-stats-books) :is(.wp-bar i,.sx-vc i,.genre-bar-fill,.week-chart-col.has-value .week-chart-bar,.progress-bar-fill,.vd-bar i,.sx-bar i){background:var(--st-c) !important;}
+:is(#pane-stats-series,#pane-stats-movies,#pane-stats-books) :is(.sx-vc i.hi,.genre-bar-fill.is-max,.week-chart-col.is-max .week-chart-bar){background:var(--st-hi) !important;}
+:is(#pane-stats-series,#pane-stats-movies,#pane-stats-books) .week-chart-col.today .week-chart-label{color:var(--st-c) !important;}
+:is(#pane-stats-series,#pane-stats-movies,#pane-stats-books) .week-chart-col.today:not(.has-value) .week-chart-bar{background:var(--st-c) !important;opacity:.55;}
+:is(#pane-stats-series,#pane-stats-movies,#pane-stats-books) .sx-bar i.hi{background:var(--st-hi) !important;}
+
+/* Ogólne: Seriale niebieski, Filmy zielony, Książki czerwony, wspólne – białe; największy słupek żółty */
+#pane-stats-general{--st-c:var(--text-light);--st-hi:#e0a43c;--c-ser:#3b8fd9;--c-mov:#4cc06e;--c-book:#e5534b;}
+#pane-stats-general .sx-all{--st-c:var(--text-light);}
+#stat-tiles .st-t b{color:var(--text-light) !important;}
+#stat-tiles .st-t.st-ser b,#stat-tiles .st-t.st-avg b{color:var(--c-ser) !important;}
+#stat-tiles .st-t.st-mov b{color:var(--c-mov) !important;}
+#stat-tiles .st-t.st-book b{color:var(--c-book) !important;}
+#stat-tiles .st-bs,#stat-tiles .st-ds{background:var(--c-ser);}
+#stat-tiles .st-bm,#stat-tiles .st-dm{background:var(--c-mov);}
+#pane-stats-general :is(.sx-mini b,.sx-rec > b){color:var(--text-light) !important;}
+#pane-stats-general :is(.sx-vc i,.sx-bar i,.genre-bar-fill){background:var(--st-c) !important;}
+#pane-stats-general :is(.sx-vc i.hi,.sx-bar i.hi,.genre-bar-fill.is-max){background:var(--st-hi) !important;}
