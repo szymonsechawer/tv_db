@@ -548,6 +548,21 @@ function renderAll(){
   renderStats();
   if (typeof refreshMenuTitle === "function") refreshMenuTitle();
   updateFilterButton();
+  if (typeof activeMain !== "undefined" && activeMain === "home" && typeof renderHome === "function") renderHome();
+}
+
+// Ostatnio czytana książka (dla strony Start): najpierw czytane teraz,
+// wg ostatniego wpisu stron / daty rozpoczęcia; gdy brak – ostatnio przeczytana.
+function lastBook(){
+  const dayOf = (b)=>{
+    let d = "";
+    for (const e of (b.log||[])) if (e.d > d) d = e.d;
+    for (const k of ["finished_date","started_date"]) if (b[k] && b[k] > d) d = b[k];
+    return d;
+  };
+  const pick = (list)=>list.map(b=>({b, d: dayOf(b)})).sort((x,y)=>(y.d||"").localeCompare(x.d||""))[0] || null;
+  const r = pick(db.items.filter(b=>b.status===STATUS_READING)) || pick(db.items.filter(b=>b.status===STATUS_READ));
+  return r ? {item: r.b, day: r.d, reading: r.b.status===STATUS_READING} : null;
 }
 
 function findItem(id){ return db.items.find(i=>i.id===id) || null; }
@@ -1646,6 +1661,7 @@ bindSettings();
 
 return {
   init, renderAll, renderStats, switchStatus, goBooks, searchRows, openViewDialog,
+  lastBook, updatePage: (id)=>updateCurrentPage(id),
   openAdd: (o)=>openBookWizard(o),
   migrate: (items)=>migrateItems(items),
   exportCsv, importCsvText,
