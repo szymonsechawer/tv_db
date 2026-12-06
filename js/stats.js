@@ -1097,3 +1097,23 @@ function renderTodoTime(){
   el("stat-todo-total").textContent = parts.join(" i ");
   el("stat-todo-note").textContent = t.estimated ? `Dla ${t.estimated} pozycji bez czasu trwania przyjęto średni czas.` : "";
 }
+
+// Ogólne: najdłuższy pasek na każdej liście (gatunki, kraje…) na żółto.
+(function(){
+  function mark(root){
+    root.querySelectorAll(".genre-stats-list").forEach(list=>{
+      const fills = [...list.querySelectorAll(".genre-bar-fill")];
+      const vals = fills.map(f=>parseFloat(f.style.width) || 0);
+      const max = Math.max(0, ...vals);
+      fills.forEach((f,i)=>{ const on = max > 0 && vals[i] === max; if (f.classList.contains("is-max") !== on) f.classList.toggle("is-max", on); });
+    });
+  }
+  function init(){
+    const pane = document.getElementById("pane-stats-general");
+    if (!pane || typeof MutationObserver === "undefined") return;
+    let t = null;
+    new MutationObserver(()=>{ clearTimeout(t); t = setTimeout(()=>mark(pane), 30); }).observe(pane, {childList:true, subtree:true});
+    mark(pane);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
