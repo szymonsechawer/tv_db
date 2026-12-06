@@ -35,9 +35,9 @@ function initTabs(){
   });
 
   initNotesAutosave();
-  // Po uruchomieniu aplikacja otwiera się na Seriale → Oglądane.
+  // Po uruchomieniu aplikacja otwiera się na stronie Start.
   activeStatus[TYPE_SERIES] = STATUS_WATCHING;
-  switchMainTab(TYPE_SERIES);
+  switchMainTab(typeof renderHome === "function" ? "home" : TYPE_SERIES);
 }
 
 let activeStatsTab = "general";
@@ -116,6 +116,8 @@ function switchMainTab(tab){
     switchStatsTab(activeStatsTab);
   } else if (tab==="summary") {
     if (typeof renderSummaryTab === "function") renderSummaryTab();
+  } else if (tab==="home") {
+    if (typeof renderHome === "function") renderHome();
   } else if (tab==="flags") {
     if (typeof renderFlagsTab === "function") renderFlagsTab();
   }

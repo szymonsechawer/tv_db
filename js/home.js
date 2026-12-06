@@ -1,0 +1,129 @@
+// ============================================================
+// home.js — strona Start: przywitanie oraz ostatnio oglądany serial,
+// ostatni film i ostatnio czytana książka (z szybkimi akcjami).
+// ============================================================
+const HM_MONTHS = ["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"];
+const HM_DAYS = ["Niedziela","Poniedziałek","Wtorek","Środa","Czwartek","Piątek","Sobota"];
+
+function hmAgo(ts, withTime){
+  if (!ts) return "";
+  const d = new Date(ts), now = new Date();
+  const day0 = (x)=>new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day0(now) - day0(d)) / 86400000);
+  const hm = withTime ? `, ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}` : "";
+  if (diff <= 0) return "dziś" + hm;
+  if (diff === 1) return "wczoraj" + hm;
+  if (diff < 7) return `${diff} dni temu`;
+  if (diff < 14) return "tydzień temu";
+  if (diff < 31) return `${Math.floor(diff/7)} tyg. temu`;
+  return `${d.getDate()} ${HM_MONTHS[d.getMonth()]}${d.getFullYear() !== now.getFullYear() ? " " + d.getFullYear() : ""}`;
+}
+function hmDayTs(iso){ if (!iso) return 0; const [y,m,d] = String(iso).split("-").map(Number); return y ? new Date(y, (m||1)-1, d||1, 12).getTime() : 0; }
+
+function hmLastSeries(){
+  let best = null, bestTs = 0;
+  for (const it of db.items) {
+    if (it.type !== TYPE_SERIES) continue;
+    for (const s of it.seasons||[]) for (const e of s.episodes||[]) {
+      if (e.watched && (e.watchedAt||0) > bestTs) { bestTs = e.watchedAt; best = {item: it, season: s, ep: e}; }
+    }
+  }
+  if (!best) return null;
+  let total = 0, watched = 0, next = null;
+  const seasons = [...(best.item.seasons||[])].sort((a,b)=>(a.number||0)-(b.number||0));
+  for (const s of seasons) {
+    for (const e of [...(s.episodes||[])].sort((a,b)=>(a.number||0)-(b.number||0))) {
+      total++; if (e.watched) watched++;
+      else if (!next) next = {s: s.number, e: e.number, unaired: typeof isEpisodeUnaired === "function" && isEpisodeUnaired(e)};
+    }
+  }
+  return {...best, ts: bestTs, total, watched, next};
+}
+
+function hmLastMovie(){
+  let best = null, bestTs = 0;
+  for (const it of db.items) {
+    if (it.type !== TYPE_MOVIE || it.status !== STATUS_WATCHED) continue;
+    let ts = it.watchedAt || 0;
+    if (it.finished_date && (!ts || (typeof dayKeyLocal === "function" && dayKeyLocal(ts) !== it.finished_date))) ts = hmDayTs(it.finished_date);
+    if (ts > bestTs) { bestTs = ts; best = it; }
+  }
+  return best ? {item: best, ts: bestTs, exact: !!best.watchedAt && (!best.finished_date || dayKeyLocal(best.watchedAt) === best.finished_date)} : null;
+}
+
+function hmPoster(path, title, cls){
+  const url = path && typeof tmdbPosterUrl === "function" ? tmdbPosterUrl(path, "w342") : "";
+  return `<div class="hm-po ${cls}">${url ? `<img src="${escapeHtml(url)}" alt="" loading="lazy">` : `<span>${escapeHtml(title||"")}</span>`}</div>`;
+}
+function hmDur(m){ m = Math.round(Number(m)||0); const h = Math.floor(m/60), r = m%60; return h ? `${h} h${r ? ` ${r} min` : ""}` : `${r} min`; }
+
+function renderHome(){
+  const root = document.getElementById("home-content");
+  if (!root) return;
+  const now = new Date();
+  const greet = now.getHours() >= 18 || now.getHours() < 4 ? "Dobry wieczór" : "Dzień dobry";
+  const cards = [];
+
+  const S = hmLastSeries();
+  if (S) {
+    const it = S.item, pct = S.total ? Math.round(S.watched / S.total * 100) : 0;
+    const epT = S.ep.title ? ` „${escapeHtml(S.ep.title)}”` : "";
+    const nextTxt = S.next ? `Następny: S${S.next.s} · O${S.next.e}` : "Serial obejrzany w całości";
+    const btn = S.next && !S.next.unaired ? `<button type="button" class="hm-act" data-act="next">✓ Odhacz S${S.next.s} · O${S.next.e}</button>` : "";
+    cards.push(`<div class="hm-card hm-ser" data-kind="series" data-id="${escapeHtml(it.id)}">
+      ${hmPoster(it.poster_path, it.title, "")}
+      <div class="hm-in"><div class="hm-lbl">Serial · ${hmAgo(S.ts, true)}</div><div class="hm-t">${escapeHtml(it.title)}</div>
+      <div class="hm-s">S${S.season.number} · O${S.ep.number}${epT}</div>
+      <div class="hm-bar"><i style="width:${pct}%"></i></div><div class="hm-m">${nextTxt} · ${pct}% serialu</div>${btn}</div></div>`);
+  } else cards.push(`<div class="hm-card hm-ser hm-empty"><div class="hm-in"><div class="hm-lbl">Serial</div><div class="hm-s">Nie odhaczyłeś jeszcze żadnego odcinka.</div></div></div>`);
+
+  const M = hmLastMovie();
+  if (M) {
+    const it = M.item;
+    const year = String(it.premiere_date||"").slice(0,4);
+    const sub = [year, it.duration ? hmDur(it.duration) : ""].filter(Boolean).join(" · ");
+    cards.push(`<div class="hm-card hm-mov" data-kind="movie" data-id="${escapeHtml(it.id)}">
+      ${hmPoster(it.poster_path, it.title, "")}
+      <div class="hm-in"><div class="hm-lbl">Film · ${hmAgo(M.ts, M.exact)}</div><div class="hm-t">${escapeHtml(it.title)}</div>
+      ${sub ? `<div class="hm-s">${escapeHtml(sub)}</div>` : ""}</div></div>`);
+  } else cards.push(`<div class="hm-card hm-mov hm-empty"><div class="hm-in"><div class="hm-lbl">Film</div><div class="hm-s">Brak obejrzanych filmów.</div></div></div>`);
+
+  const K = (typeof Books !== "undefined" && Books.lastBook) ? Books.lastBook() : null;
+  if (K) {
+    const b = K.item, pages = Number(b.pages)||0, cur = Number(b.current_page)||0;
+    const pct = pages ? Math.min(100, Math.round(cur / pages * 100)) : 0;
+    const authors = Array.isArray(b.authors) ? b.authors.join(", ") : (b.authors || b.author || "");
+    const prog = K.reading
+      ? `<div class="hm-bar"><i style="width:${pct}%"></i></div><div class="hm-m">${pages ? `${cur} / ${pages} str. · ${pct}%` : `str. ${cur}`}</div><button type="button" class="hm-act" data-act="page">Aktualizuj stronę</button>`
+      : `<div class="hm-m">Przeczytana${pages ? ` · ${pages} str.` : ""}</div>`;
+    cards.push(`<div class="hm-card hm-book" data-kind="book" data-id="${escapeHtml(b.id)}">
+      <div class="hm-po hm-po-book"><span>${escapeHtml(b.title||"")}</span></div>
+      <div class="hm-in"><div class="hm-lbl">Książka${K.day ? " · " + hmAgo(hmDayTs(K.day), false) : ""}</div><div class="hm-t">${escapeHtml(b.title||"")}</div>
+      ${authors ? `<div class="hm-s">${escapeHtml(authors)}</div>` : ""}${prog}</div></div>`);
+  } else cards.push(`<div class="hm-card hm-book hm-empty"><div class="hm-in"><div class="hm-lbl">Książka</div><div class="hm-s">Brak czytanych książek.</div></div></div>`);
+
+  root.innerHTML = `<div class="hm-head"><div class="hm-date">${HM_DAYS[now.getDay()]}, ${now.getDate()} ${HM_MONTHS[now.getMonth()]}</div><div class="hm-hi">${greet}</div></div>
+    <div class="hm-cards">${cards.join("")}</div>`;
+
+  root.querySelectorAll(".hm-po img").forEach(img=>img.addEventListener("error", ()=>{
+    const po = img.parentElement, t = po.closest(".hm-card").querySelector(".hm-t");
+    po.innerHTML = `<span>${t ? t.innerHTML : ""}</span>`;
+  }));
+  root.querySelectorAll(".hm-card[data-id]").forEach(card=>{
+    card.addEventListener("click", async (e)=>{
+      const id = card.dataset.id, kind = card.dataset.kind;
+      const act = e.target.closest("[data-act]");
+      if (act) {
+        e.stopPropagation();
+        act.disabled = true;
+        try {
+          if (act.dataset.act === "next") await markNextFromList(id);
+          else if (act.dataset.act === "page") await Books.updatePage(id);
+        } finally { if (activeMain === "home") renderHome(); }
+        return;
+      }
+      if (kind === "book") Books.openViewDialog(id);
+      else { await openViewDialog(id); if (activeMain === "home") renderHome(); }
+    });
+  });
+}
