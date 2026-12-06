@@ -801,10 +801,8 @@ function openViewDialog(id){
     <div class="modal-body has-tabs">
       <div class="tab-scroll vd-paged"><div class="vd-pages">
         <div class="vd-page vd-page-hero"><div class="vd-hero">
-          <div class="vd-top bk-top${item.cover ? " has-bg" : ""}">
-            ${item.cover ? `<div class="vd-bg" style="background-image:url('${escapeHtml(item.cover)}')"></div>` : ""}
+          <div class="vd-top bk-top">
             <div class="vd-top-in">
-              ${item.cover ? `<div class="vd-poster"><img src="${escapeHtml(item.cover)}" alt="Okładka"></div>` : ""}
               <div class="vd-info">
                 <div class="vd-title"></div>
                 ${item.subtitle ? `<div class="vd-orig"></div>` : ""}
