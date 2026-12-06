@@ -1670,7 +1670,12 @@ function openBookWizard(opts){
       <div class="aw-sb"><span class="aw-sbi">⌕</span><input type="search" id="aw-q" placeholder="Tytuł, autor lub ISBN" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">${canScanBarcodes ? `<button type="button" class="aw-scan" id="aw-scan" aria-label="Skanuj kod kreskowy">${AW_ICON_SCAN}</button>` : ""}</div>
       <div class="aw-res" id="aw-res"></div>`;
     foot.innerHTML = `<button type="button" class="btn secondary aw-main" id="aw-manual">Wpisz ręcznie</button>`;
-    foot.querySelector("#aw-manual").addEventListener("click", ()=>{ close(); openManual(null); });
+    foot.querySelector("#aw-manual").addEventListener("click", ()=>{
+      // to, co było wpisane w wyszukiwarce, trafia do formularza (ISBN albo tytuł)
+      const typed = (body.querySelector("#aw-q").value || "").trim();
+      close();
+      openManual(typed ? (looksLikeIsbn(typed) ? {isbn: cleanIsbn(typed)} : {title: typed}) : null);
+    });
     const q = body.querySelector("#aw-q");
     const res = body.querySelector("#aw-res");
     let t = null;
@@ -1683,7 +1688,7 @@ function openBookWizard(opts){
     });
     if (lastQuery) { q.value = lastQuery; runSearch(lastQuery, res); }
     else setTimeout(()=>q.focus(), 60);
-    if (!lastQuery) res.innerHTML = `<div class="aw-note">Wyszukiwanie w Google Books i Open Library.${canScanBarcodes ? " Możesz też zeskanować kod kreskowy z tyłu książki." : ""}</div>`;
+    if (!lastQuery) res.innerHTML = `<div class="aw-note">Wyszukiwanie w Google Books i Open Library, a po ISBN także w Bibliotece Narodowej.${canScanBarcodes ? " Możesz też zeskanować kod kreskowy z tyłu książki." : ""}</div>`;
   }
 
   async function runSearch(text, res){
@@ -1698,7 +1703,12 @@ function openBookWizard(opts){
       const notes = [];
       if (pending.length) notes.push(`Szukam jeszcze w: ${pending.join(", ")}…`);
       for (const [name, e] of Object.entries(errors)) notes.push(e.quota ? e.message : `${name}: ${e.message}`);
-      if (!list.length && !pending.length) notes.push(Object.keys(errors).length ? "Nie udało się wyszukać. Spróbuj za chwilę albo dodaj ręcznie." : "Nic nie znaleziono. Spróbuj innej pisowni (np. bez polskich znaków) albo dodaj ręcznie.");
+      if (!list.length && !pending.length) {
+        const isb = looksLikeIsbn(query);
+        const ok = (isb ? ["Biblioteka Narodowa", "Open Library", "Google Books"] : ["Open Library", "Google Books"]).filter(n=>!errors[n]);
+        if (ok.length) notes.push(`${isb ? "Tego ISBN nie ma" : "Nic nie znaleziono"} w: ${ok.join(", ")}.`);
+        notes.push(isb ? "Dotknij „Wpisz ręcznie” – numer ISBN będzie już wpisany." : (Object.keys(errors).length && !ok.length ? "Nie udało się wyszukać. Spróbuj za chwilę albo dodaj ręcznie." : "Spróbuj innej pisowni (np. bez polskich znaków) albo dodaj ręcznie."));
+      }
       for (const r of list) {
         const have = findSameHit(r);
         res.appendChild(hitRow(r, async ()=>{
