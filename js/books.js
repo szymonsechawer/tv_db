@@ -824,8 +824,7 @@ function openViewDialog(id){
           </div>
         </div>
         ${item.review ? `<div class="vd-page vd-page-rest"><div class="vd-page-title">Moja recenzja</div>
-          <div class="vd-list"><div class="vl-grp"><div class="vl-desc bk-review${item.review ? "" : " muted"}"></div></div>
-          <div style="margin-top:10px"><button type="button" class="btn small secondary" id="bk-edit-review">Edytuj recenzję</button></div></div>
+          <div class="vd-list"><div class="vl-grp"><div class="vl-desc bk-review${item.review ? "" : " muted"}"></div></div></div>
         </div>` : ""}
       </div></div>
     </div>
@@ -1093,10 +1092,7 @@ function openItemDialog({item, preset}){
           <label>Czytana razy<input class="entry" id="ed-rereads" type="number" min="1"></label>
         </div>
         <label class="bk-full">Gatunki (po przecinku)<input class="entry" id="ed-genres" type="text"></label>
-        <label class="bk-full bk-edit-only">Tagi (po przecinku)<input class="entry" id="ed-tags" type="text" list="ed-tag-list" placeholder="np. prezent, biblioteka, klub książki"></label>
-        <datalist id="ed-tag-list">${[...new Set(db.items.flatMap(i=>i.tags||[]))].map(t=>`<option value="${escapeHtml(t)}">`).join("")}</datalist>
         <label class="bk-full">Opis<textarea class="entry bk-ta" id="ed-desc" rows="4"></textarea></label>
-        <label class="bk-full bk-edit-only">Moja recenzja / notatki<textarea class="entry bk-ta" id="ed-review" rows="4"></textarea></label>
         <div class="error-text" id="ed-err"></div>
       </div>
       <div class="modal-footer">
@@ -1104,7 +1100,7 @@ function openItemDialog({item, preset}){
         <button class="btn" id="ed-ok">${isNew ? "Dodaj" : "Zapisz"}</button>
       </div>`, {wide:true});
     overlay.classList.add("bk-edit");
-    // Przy dodawaniu nowej książki: bez okładki, formy, tagów i recenzji (można je uzupełnić później w Edycji).
+    // Przy dodawaniu nowej książki: bez okładki i formy (można je uzupełnić później w Edycji).
     if (isNew) overlay.classList.add("bk-adding");
     const $ = s=>overlay.querySelector(s);
     const set = (s, v)=>{ $(s).value = v ?? ""; };
@@ -1115,7 +1111,7 @@ function openItemDialog({item, preset}){
       set("#ed-format", b.format); set("#ed-published", b.published); set("#ed-publisher", b.publisher); set("#ed-isbn", b.isbn);
       set("#ed-translator", b.translator); set("#ed-orig", b.original_title); set("#ed-edition", b.edition); set("#ed-place", b.publish_place);
       set("#ed-series", b.series); set("#ed-series-no", b.series_no); set("#ed-lang", b.language); set("#ed-rereads", (b.rereads||0) + 1);
-      set("#ed-genres", (b.genres||[]).join(", ")); set("#ed-tags", (b.tags||[]).join(", ")); set("#ed-desc", b.description); set("#ed-review", b.review);
+      set("#ed-genres", (b.genres||[]).join(", ")); set("#ed-desc", b.description);
       paintCover(); syncVis();
     }
     function paintCover(){
@@ -1150,8 +1146,7 @@ function openItemDialog({item, preset}){
       b.translator = $("#ed-translator").value.trim(); b.original_title = $("#ed-orig").value.trim(); b.edition = $("#ed-edition").value.trim(); b.publish_place = $("#ed-place").value.trim();
       b.language = $("#ed-lang").value.trim(); b.rereads = Math.max(0, (parseInt($("#ed-rereads").value, 10) || 1) - 1);
       b.genres = $("#ed-genres").value.split(",").map(s=>s.trim()).filter(Boolean);
-      b.tags = $("#ed-tags").value.split(",").map(s=>s.trim()).filter(Boolean);
-      b.description = $("#ed-desc").value.trim(); b.review = $("#ed-review").value.trim();
+      b.description = $("#ed-desc").value.trim();
     }
     function finish(v){ closeOverlay(overlay); document.removeEventListener("keydown", onKey); resolve(v); }
     function onKey(e){ if (isTopOverlay(overlay) && e.key==="Escape") finish(null); }
