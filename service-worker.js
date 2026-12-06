@@ -1,36 +1,36 @@
 // tv_db - service worker: cache the app shell so it opens instantly offline.
 // Network calls to TMDb (api.themoviedb.org) always go to the network - never cached.
-const CACHE_NAME = "tv-db-shell-v3.27";
+const CACHE_NAME = "tv-db-shell-v3.28";
 const SHELL_FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./css/styles.css",
-  "./css/themes.css",
-  "./css/books.css",
-  "./js/books.js",
-  "./js/config.js",
-  "./js/utils.js",
-  "./js/storage.js",
-  "./js/tmdb.js",
-  "./js/dialogs.js",
-  "./js/tables.js",
-  "./js/item-dialog.js",
-  "./js/info-layout.js",
-  "./js/notes.js",
-  "./js/stats-extra.js",
-  "./js/flags.js",
-  "./js/movie-new.js",
+  "./css/styles.css?v=3.28",
+  "./css/themes.css?v=3.28",
+  "./css/books.css?v=3.28",
+  "./js/books.js?v=3.28",
+  "./js/config.js?v=3.28",
+  "./js/utils.js?v=3.28",
+  "./js/storage.js?v=3.28",
+  "./js/tmdb.js?v=3.28",
+  "./js/dialogs.js?v=3.28",
+  "./js/tables.js?v=3.28",
+  "./js/item-dialog.js?v=3.28",
+  "./js/info-layout.js?v=3.28",
+  "./js/notes.js?v=3.28",
+  "./js/stats-extra.js?v=3.28",
+  "./js/flags.js?v=3.28",
+  "./js/movie-new.js?v=3.28",
   "./icons/flagi.svg",
-  "./js/add-wizard.js",
-  "./js/search.js",
-  "./js/stats.js",
-  "./js/themes.js",
-  "./js/reminder.js",
-  "./js/settings.js",
-  "./js/tabs.js",
-  "./js/main.js",
-  "./js/menu.js",
+  "./js/add-wizard.js?v=3.28",
+  "./js/search.js?v=3.28",
+  "./js/stats.js?v=3.28",
+  "./js/themes.js?v=3.28",
+  "./js/reminder.js?v=3.28",
+  "./js/settings.js?v=3.28",
+  "./js/tabs.js?v=3.28",
+  "./js/main.js?v=3.28",
+  "./js/menu.js?v=3.28",
   "./icons/icon-192-v2.png",
   "./icons/icon-512-v2.png",
   "./icons/apple-touch-icon-v2.png",
@@ -66,6 +66,23 @@ self.addEventListener("fetch", (event) => {
   // Never intercept TMDb API / image CDN calls - always live network.
   if (url.hostname.includes("themoviedb.org")) return;
   if (event.request.method !== "GET") return;
+
+  // Strona (index.html): najpierw sieć, żeby po wydaniu nowej wersji od razu
+  // wczytać nowe pliki (mają w adresie ?v=wersja); bez sieci – z pamięci.
+  if (event.request.mode === "navigate" && url.origin === self.location.origin) {
+    event.respondWith(
+      fetch(event.request, {cache: "no-cache"})
+        .then((response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put("./", clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request, {ignoreSearch: true}).then((c) => c || caches.match("./")))
+    );
+    return;
+  }
 
   // App shell: cache-first, fall back to network, and refresh cache in background.
   event.respondWith(
