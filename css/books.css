@@ -143,11 +143,3 @@ html[data-theme="papier"] .bk-stats .st-bar{background:rgba(60,40,20,.1);}
 .bk-best-i{padding:6px 0;border-top:1px solid var(--border);}
 .bk-best-i:first-child{border-top:none;}
 #subcontent-books .title-row-wrap{min-height:40px;}
-/* Kreator: wyszukiwanie książek */
-.aw-scan{background:none;border:none;color:var(--accent);padding:6px;cursor:pointer;display:flex;}
-.aw-scan svg{width:24px;height:24px;}
-.aw-sb input[type=search]::-webkit-search-cancel-button{display:none;}
-.bk-hit-a{color:var(--text-light) !important;opacity:.85;}
-.bk-scan{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:4/3;}
-.bk-scan video{width:100%;height:100%;object-fit:cover;display:block;}
-.bk-scan i{position:absolute;left:10%;right:10%;top:50%;height:2px;background:#e53935;box-shadow:0 0 10px #e53935;}
