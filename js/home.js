@@ -69,7 +69,7 @@ function renderHome(){
     const it = S.item, pct = S.total ? Math.round(S.watched / S.total * 100) : 0;
     const epT = S.ep.title ? ` „${escapeHtml(S.ep.title)}”` : "";
     const nextTxt = S.next ? `Następny: S${S.next.s} · O${S.next.e}` : "Serial obejrzany w całości";
-    const btn = S.next && !S.next.unaired ? `<button type="button" class="hm-act" data-act="next">✓ Odhacz S${S.next.s} · O${S.next.e}</button>` : "";
+    const btn = S.next && !S.next.unaired ? `<button type="button" class="hm-act hm-next" title="Dotknij dwa razy, aby odhaczyć">✓ Odhacz S${S.next.s} · O${S.next.e}</button>` : "";
     cards.push(`<div class="hm-card hm-ser" data-kind="series" data-id="${escapeHtml(it.id)}">
       ${hmPoster(it.poster_path, it.title, "")}
       <div class="hm-in"><div class="hm-lbl">Serial · ${hmAgo(S.ts, true)}</div><div class="hm-t">${escapeHtml(it.title)}</div>
@@ -108,6 +108,31 @@ function renderHome(){
     const po = img.parentElement, t = po.closest(".hm-card").querySelector(".hm-t");
     po.innerHTML = `<span>${t ? t.innerHTML : ""}</span>`;
   }));
+  // Odhaczanie jak w Oglądanych: podwójne dotknięcie, potem krótka zmiana koloru.
+  const nb = root.querySelector(".hm-next");
+  if (nb) {
+    const card = nb.closest(".hm-card"), id = card.dataset.id;
+    nb.addEventListener("click", (e)=>e.stopPropagation());
+    nb.addEventListener("touchend", (e)=>e.stopPropagation());
+    addDoubleActivation(nb, async ()=>{
+      if (nb.classList.contains("hm-busy")) return;
+      nb.classList.add("hm-busy");
+      try {
+        const res = await markNextEpisodeWatched(id, {beforeRender: async (item)=>{
+          const L = hmLastSeries();
+          const fill = card.querySelector(".hm-bar i");
+          if (L && fill) fill.style.width = (L.total ? Math.round(L.watched / L.total * 100) : 0) + "%";
+          nb.textContent = L && L.next ? `✓ S${S.next.s} · O${S.next.e} obejrzany` : "✓ Obejrzany";
+          card.classList.remove("hm-flash"); void card.offsetWidth; card.classList.add("hm-flash");
+          await new Promise(r=>setTimeout(r, 1100));
+        }});
+        if (res && res.notAiredYet) {
+          const dateInfo = res.air_date ? ` Premiera: ${formatDateDMY(res.air_date)} (${formatDaysLabel(daysUntil(res.air_date))}).` : "";
+          await showAlert("Odcinek jeszcze nie miał premiery", `Odcinek ${res.episode} (sezon ${res.season}) nie został jeszcze wyemitowany, więc nie można go oznaczyć jako obejrzany.${dateInfo}`);
+        }
+      } finally { nb.classList.remove("hm-busy"); if (activeMain === "home") renderHome(); }
+    });
+  }
   root.querySelectorAll(".hm-card[data-id]").forEach(card=>{
     card.addEventListener("click", async (e)=>{
       const id = card.dataset.id, kind = card.dataset.kind;
@@ -116,8 +141,7 @@ function renderHome(){
         e.stopPropagation();
         act.disabled = true;
         try {
-          if (act.dataset.act === "next") await markNextFromList(id);
-          else if (act.dataset.act === "page") await Books.updatePage(id);
+          if (act.dataset.act === "page") await Books.updatePage(id);
         } finally { if (activeMain === "home") renderHome(); }
         return;
       }
