@@ -86,9 +86,8 @@ function renderHome(){
     if (SR.length > 1) cards.push(`<div class="hm-minis">${SR.slice(1).map(S=>{
       const it = S.item;
       return `<div class="hm-card hm-ser hm-mini" data-kind="series" data-id="${escapeHtml(it.id)}">
-        ${hmPoster(it.poster_path, it.title, "hm-po-s")}
-        <div class="hm-in"><div class="hm-lbl">${hmAgo(S.ts, false)}</div><div class="hm-t">${escapeHtml(it.title)}</div>
-        <div class="hm-s">S${S.season.number} · O${S.ep.number}</div>
+        ${hmPoster(it.poster_path, "", "hm-po-s")}
+        <div class="hm-in"><div class="hm-t">${escapeHtml(it.title)}</div>
         <div class="hm-bar"><i style="width:${S.pct}%"></i></div>${nextBtn(S, true) || `<div class="hm-m">${S.next ? "Czeka na premierę" : "Obejrzany"}</div>`}</div></div>`;
     }).join("")}</div>`);
   } else cards.push(`<div class="hm-card hm-ser hm-empty"><div class="hm-in"><div class="hm-lbl">Serial</div><div class="hm-s">Nie odhaczyłeś jeszcze żadnego odcinka.</div></div></div>`);
@@ -122,7 +121,7 @@ function renderHome(){
 
   root.querySelectorAll(".hm-po img").forEach(img=>img.addEventListener("error", ()=>{
     const po = img.parentElement, t = po.closest(".hm-card").querySelector(".hm-t");
-    po.innerHTML = `<span>${t ? t.innerHTML : ""}</span>`;
+    po.innerHTML = po.classList.contains("hm-po-s") ? "" : `<span>${t ? t.innerHTML : ""}</span>`;
   }));
   // Odhaczanie jak w Oglądanych: podwójne dotknięcie, potem krótka zmiana koloru.
   root.querySelectorAll(".hm-next").forEach(nb=>{
