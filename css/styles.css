@@ -1532,3 +1532,10 @@ html[data-theme="jasny"] .st-t.st-avg b{color:#23863f;}
 .hm-pbtn,.hm-mini .hm-pbtn{width:max-content;}
 .hm-pbtn .hm-pr{display:block;white-space:nowrap;}
 .hm-pbtn .hm-pc{overflow:visible;}
+/* Start: dwa mniejsze seriale tej samej wysokości co kafelek filmu */
+.hm-mini{padding-top:10px !important;padding-bottom:10px !important;padding-left:12px;}
+.hm-mini .hm-po-s{width:56px !important;height:82px !important;border-radius:10px;}
+.hm-ser:not(.hm-mini) .hm-po{width:74px !important;height:108px !important;}
+.hm-head{margin-bottom:-4px;}
+.hm-book .hm-bar{margin:6px 0 2px;}
+.hm-book .hm-row .hm-act{padding-top:6px;padding-bottom:6px;}
