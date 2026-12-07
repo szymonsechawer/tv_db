@@ -84,24 +84,24 @@ function renderHome(){
   const cards = [];
 
   const SR = hmRecentSeries(3);
-  const nextBtn = (S, small)=> S.next && !S.next.unaired
-    ? `<button type="button" class="hm-act hm-next" title="Dotknij dwa razy, aby odhaczyć">✓ S${S.next.s} E${S.next.e}</button>` : "";
+  // Przycisk jak w Oglądanych: następny odcinek + obejrzane/wszystkie (pozostałe) + pasek.
+  const nextBtn = (S)=> S.next && !S.next.unaired
+    ? `<button type="button" class="hm-act hm-next hm-pbtn" title="Dotknij dwa razy, aby odhaczyć"><span class="hm-pr"><b class="hm-pn">S${S.next.s} E${S.next.e}</b><span class="hm-pc">${S.watched}/${S.total} (${S.total - S.watched})</span></span><span class="hm-bar"><i style="width:${S.pct}%"></i></span></button>` : "";
+  const yearOf = (it)=>String(it.premiere_date||"").slice(0,4);
   if (SR.length) {
     const S = SR[0], it = S.item;
     const epT = S.ep.title ? ` „${escapeHtml(S.ep.title)}”` : "";
     cards.push(`<div class="hm-card hm-ser" data-kind="series" data-id="${escapeHtml(it.id)}">
       ${hmPoster(it.poster_path, it.title, "")}
       <div class="hm-in"><div class="hm-lbl">Serial</div><div class="hm-t">${escapeHtml(it.title)}</div>
-      <div class="hm-s">S${S.season.number} E${S.ep.number} - ${S.watched}/${S.total} (${S.total - S.watched})</div>
-      <div class="hm-bar"><i style="width:${S.pct}%"></i></div>${nextBtn(S, false)}</div></div>`);
+      ${yearOf(it) ? `<div class="hm-s">${yearOf(it)}</div>` : ""}${nextBtn(S)}</div></div>`);
     for (const S of SR.slice(1)) {
       const it = S.item;
       cards.push(`<div class="hm-card hm-ser hm-mini" data-kind="series" data-id="${escapeHtml(it.id)}">
         ${hmPoster(it.poster_path, "", "hm-po-s")}
         <div class="hm-in"><div class="hm-lbl">Serial</div><div class="hm-t">${escapeHtml(it.title)}</div>
-        <div class="hm-s">S${S.season.number} E${S.ep.number} - ${S.watched}/${S.total} (${S.total - S.watched})</div>
-        <div class="hm-bar"><i style="width:${S.pct}%"></i></div></div>
-        ${nextBtn(S, true) || (S.next ? `<div class="hm-m hm-mini-st">Czeka na premierę</div>` : "")}</div>`);
+        ${yearOf(it) ? `<div class="hm-s">${yearOf(it)}</div>` : ""}</div>
+        ${nextBtn(S) || (S.next ? `<div class="hm-m hm-mini-st">Czeka na premierę</div>` : "")}</div>`);
     }
   } else cards.push(`<div class="hm-card hm-ser hm-empty"><div class="hm-in"><div class="hm-lbl">Serial</div><div class="hm-s">Nie odhaczyłeś jeszcze żadnego odcinka.</div></div></div>`);
 
@@ -148,9 +148,10 @@ function renderHome(){
       try {
         const res = await markNextEpisodeWatched(id, {beforeRender: async ()=>{
           const L = hmSeriesById(id);
-          const fill = card.querySelector(".hm-bar i");
+          const fill = nb.querySelector(".hm-bar i");
           if (L && fill) fill.style.width = L.pct + "%";
-          nb.textContent = was ? `✓ S${was.s} E${was.e}` : "✓";
+          const pc = nb.querySelector(".hm-pc"); if (L && pc) pc.textContent = `${L.watched}/${L.total} (${L.total - L.watched})`;
+          const pn = nb.querySelector(".hm-pn"); if (pn) pn.textContent = was ? `✓ S${was.s} E${was.e}` : "✓";
           card.classList.remove("hm-flash"); void card.offsetWidth; card.classList.add("hm-flash");
           await new Promise(r=>setTimeout(r, 1100));
         }});
