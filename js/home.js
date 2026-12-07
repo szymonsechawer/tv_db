@@ -85,8 +85,7 @@ function renderHome(){
 
   const SR = hmRecentSeries(3);
   // Przycisk jak w Oglądanych: następny odcinek + obejrzane/wszystkie (pozostałe) + pasek.
-  const nextBtn = (S)=> S.next && !S.next.unaired
-    ? `<div class="hm-pbtn hm-pinfo"><span class="hm-pr"><b class="hm-pn">S${S.next.s}E${S.next.e}</b> <span class="hm-pc">${S.watched}/${S.total} (${S.total - S.watched})</span></span><span class="hm-bar"><i style="width:${S.pct}%"></i></span></div>` : "";
+  const nextBtn = ()=>"";   // postęp i odhaczanie usunięte ze strony Start
   const yearOf = (it)=>String(it.premiere_date||"").slice(0,4);
   if (SR.length) {
     const S = SR[0], it = S.item;
@@ -94,14 +93,14 @@ function renderHome(){
     cards.push(`<div class="hm-card hm-ser" data-kind="series" data-id="${escapeHtml(it.id)}">
       ${hmPoster(it.poster_path, it.title, "")}
       <div class="hm-in"><div class="hm-lbl">Serial</div><div class="hm-t">${escapeHtml(it.title)}</div>
-      ${yearOf(it) ? `<div class="hm-s">${yearOf(it)}</div>` : ""}${nextBtn(S)}</div></div>`);
+      ${yearOf(it) ? `<div class="hm-s">${yearOf(it)}</div>` : ""}</div></div>`);
     for (const S of SR.slice(1)) {
       const it = S.item;
       cards.push(`<div class="hm-card hm-ser hm-mini" data-kind="series" data-id="${escapeHtml(it.id)}">
         ${hmPoster(it.poster_path, "", "hm-po-s")}
         <div class="hm-in"><div class="hm-lbl">Serial</div><div class="hm-t">${escapeHtml(it.title)}</div>
         ${yearOf(it) ? `<div class="hm-s">${yearOf(it)}</div>` : ""}</div>
-        ${nextBtn(S) || (S.next ? `<div class="hm-m hm-mini-st">Czeka na premierę</div>` : "")}</div>`);
+        </div>`);
     }
   } else cards.push(`<div class="hm-card hm-ser hm-empty"><div class="hm-in"><div class="hm-lbl">Serial</div><div class="hm-s">Nie odhaczyłeś jeszcze żadnego odcinka.</div></div></div>`);
 
