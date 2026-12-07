@@ -1539,3 +1539,7 @@ html[data-theme="jasny"] .st-t.st-avg b{color:#23863f;}
 .hm-head{margin-bottom:-4px;}
 .hm-book .hm-bar{margin:6px 0 2px;}
 .hm-book .hm-row .hm-act{padding-top:6px;padding-bottom:6px;}
+/* Start: postęp bez przycisku (tylko informacja) */
+.hm-pinfo{display:flex;flex-direction:column;gap:5px;padding:2px 0 !important;background:none !important;border-radius:0;}
+.hm-card:not(.hm-mini) .hm-pinfo{margin-top:8px;}
+.hm-mini .hm-pinfo{align-self:center;}

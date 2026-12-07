@@ -442,7 +442,8 @@ function renderTable(type, status){
             wrap.appendChild(track);
             // Dotknięcie komórki postępu odhacza kolejny odcinek (bez
             // zmiany wyglądu/rozmiaru - tylko krótkie przyciemnienie).
-            if (p.next && p.next !== "✓" && status !== STATUS_WATCHED) {
+            // Odhaczanie z listy wyłączone – komórka tylko pokazuje postęp.
+            if (false && p.next && p.next !== "✓" && status !== STATUS_WATCHED) {
               wrap.classList.add("prog-tappable");
               wrap.title = p.nextTitle ? `Odhacz: ${p.nextTitle}` : "Odhacz kolejny odcinek";
               // Odhaczanie podwójnym dotknięciem (pojedyncze nic nie robi)
