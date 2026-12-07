@@ -33,8 +33,9 @@ function normalizeSettings(s){
   return out;
 }
 
+// Seriale i filmy: zawsze „Lista z paskiem postępu” (widok 1) – bez wyboru innego.
 function getUiVersion(){
-  return (db.settings && db.settings.ui_version) || "v2";
+  return "v1";
 }
 
 // Widok 4: same okładki w kolumnach (siatka) zamiast tabeli.

@@ -58,7 +58,7 @@
     item({label:"Start", icon:"icons/start.svg", active: activeMain==="home", onClick:()=>switchMainTab("home")});
     section("Lista");
     item({label:"Dodaj", icon:ICONS.add, onClick:()=>clickBtn("btn-add")});
-    if (onList) item({label:"Widok", icon:ICONS.view, onClick:()=>clickBtn("btn-view")});
+    if (onList && activeMain === "books") item({label:"Widok", icon:ICONS.view, onClick:()=>clickBtn("btn-view")});
     for (const type of [TYPE_SERIES, TYPE_MOVIE]) {
       section(TYPE_LABELS[type]);
       for (const st of TYPE_STATUS_ORDER[type]) {
