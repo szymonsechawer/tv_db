@@ -83,13 +83,15 @@ function renderHome(){
       <div class="hm-in"><div class="hm-lbl">Serial · ${hmAgo(S.ts, true)}</div><div class="hm-t">${escapeHtml(it.title)}</div>
       <div class="hm-s">S${S.season.number} · O${S.ep.number}${epT}</div>
       <div class="hm-bar"><i style="width:${S.pct}%"></i></div><div class="hm-m">${nextTxt} · ${S.pct}% serialu</div>${nextBtn(S, false)}</div></div>`);
-    if (SR.length > 1) cards.push(`<div class="hm-minis">${SR.slice(1).map(S=>{
+    for (const S of SR.slice(1)) {
       const it = S.item;
-      return `<div class="hm-card hm-ser hm-mini" data-kind="series" data-id="${escapeHtml(it.id)}">
+      cards.push(`<div class="hm-card hm-ser hm-mini" data-kind="series" data-id="${escapeHtml(it.id)}">
         ${hmPoster(it.poster_path, "", "hm-po-s")}
         <div class="hm-in"><div class="hm-t">${escapeHtml(it.title)}</div>
-        <div class="hm-bar"><i style="width:${S.pct}%"></i></div>${nextBtn(S, true) || `<div class="hm-m">${S.next ? "Czeka na premierę" : "Obejrzany"}</div>`}</div></div>`;
-    }).join("")}</div>`);
+        <div class="hm-s">S${S.season.number} · O${S.ep.number} · ${hmAgo(S.ts, false)}</div>
+        <div class="hm-bar"><i style="width:${S.pct}%"></i></div></div>
+        ${nextBtn(S, true) || `<div class="hm-m hm-mini-st">${S.next ? "Czeka na premierę" : "Obejrzany"}</div>`}</div>`);
+    }
   } else cards.push(`<div class="hm-card hm-ser hm-empty"><div class="hm-in"><div class="hm-lbl">Serial</div><div class="hm-s">Nie odhaczyłeś jeszcze żadnego odcinka.</div></div></div>`);
 
   const M = hmLastMovie();
@@ -109,7 +111,7 @@ function renderHome(){
     const pct = pages ? Math.min(100, Math.round(cur / pages * 100)) : 0;
     const authors = Array.isArray(b.authors) ? b.authors.join(", ") : (b.authors || b.author || "");
     const prog = K.reading
-      ? `<div class="hm-bar"><i style="width:${pct}%"></i></div><div class="hm-m">${pages ? `${cur} / ${pages} str. · ${pct}%` : `str. ${cur}`}</div><button type="button" class="hm-act" data-act="page">Aktualizuj stronę</button>`
+      ? `<div class="hm-bar"><i style="width:${pct}%"></i></div><div class="hm-row"><div class="hm-m">${pages ? `${cur} / ${pages} str. · ${pct}%` : `str. ${cur}`}</div><button type="button" class="hm-act" data-act="page">Aktualizuj stronę</button></div>`
       : `<div class="hm-m">Przeczytana${pages ? ` · ${pages} str.` : ""}</div>`;
     cards.push(`<div class="hm-card hm-book" data-kind="book" data-id="${escapeHtml(b.id)}">
       <div class="hm-in"><div class="hm-lbl">Książka${K.day ? " · " + hmAgo(hmDayTs(K.day), false) : ""}</div><div class="hm-t">${escapeHtml(b.title||"")}</div>
