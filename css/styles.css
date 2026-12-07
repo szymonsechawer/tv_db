@@ -1499,3 +1499,7 @@ html[data-theme="jasny"] .st-t.st-avg b{color:#23863f;}
 .lc-day{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);margin:8px 4px 0;}
 .lc-day.today{color:#3b8fd9;}
 .episodes-feed > .lc-list{padding-top:0;}
+.hm-mini .hm-lbl{font-size:11px;margin-bottom:1px;}
+.hm-mini{padding-top:6px;padding-bottom:6px;}
+.hm-mini .hm-po-s{width:42px;height:60px;}
+.hm-cards{gap:7px;padding-top:6px;}
