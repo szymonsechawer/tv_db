@@ -81,14 +81,14 @@ function renderHome(){
     cards.push(`<div class="hm-card hm-ser" data-kind="series" data-id="${escapeHtml(it.id)}">
       ${hmPoster(it.poster_path, it.title, "")}
       <div class="hm-in"><div class="hm-lbl">Serial</div><div class="hm-t">${escapeHtml(it.title)}</div>
-      <div class="hm-s">S${S.season.number} E${S.ep.number}</div>
+      <div class="hm-s">S${S.season.number} E${S.ep.number} - ${S.watched}/${S.total} (${S.total - S.watched})</div>
       <div class="hm-bar"><i style="width:${S.pct}%"></i></div><div class="hm-m">${nextTxt} - ${S.pct}% serialu</div>${nextBtn(S, false)}</div></div>`);
     for (const S of SR.slice(1)) {
       const it = S.item;
       cards.push(`<div class="hm-card hm-ser hm-mini" data-kind="series" data-id="${escapeHtml(it.id)}">
         ${hmPoster(it.poster_path, "", "hm-po-s")}
         <div class="hm-in"><div class="hm-lbl">Serial</div><div class="hm-t">${escapeHtml(it.title)}</div>
-        <div class="hm-s">S${S.season.number} E${S.ep.number}</div>
+        <div class="hm-s">S${S.season.number} E${S.ep.number} - ${S.watched}/${S.total} (${S.total - S.watched})</div>
         <div class="hm-bar"><i style="width:${S.pct}%"></i></div></div>
         ${nextBtn(S, true) || (S.next ? `<div class="hm-m hm-mini-st">Czeka na premierę</div>` : "")}</div>`);
     }
