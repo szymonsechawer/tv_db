@@ -72,6 +72,16 @@ function renderMovieNewTable(){
   const rows = movieNewRows();
   let last = "";
   try { last = localStorage.getItem("tv_db_movie_new_checked") || ""; } catch(e) {}
+  if (typeof useCardList === "function" && useCardList()) {
+    wrap.innerHTML = `<div class="lc-list"></div><div class="mn-foot"><span>${last ? "Sprawdzono " + escapeHtml(formatDateDMY(last)) + " · " : ""}Dane: TMDb / JustWatch</span></div>`;
+    renderSimpleCards(wrap.querySelector(".lc-list"), rows.map(r=>{
+      const it = r.item, year = String(it.premiere_date||"").slice(0,4);
+      return {poster_path: it.poster_path, title: it.title, kind: "movie",
+        sub: [year, movieNewProvidersText(it.watch_providers)].filter(Boolean).join(" · "),
+        onOpen: ()=>openMovieNewDialog(it)};
+    }), "Brak nowości.");
+    return;
+  }
   wrap.innerHTML = `<table class="data mn-table"><thead><tr><th class="col-title">Tytuł (${rows.length})</th><th class="col-mn">Gdzie</th></tr></thead><tbody></tbody></table>
     <div class="mn-foot"><span>${last ? "Sprawdzono " + escapeHtml(formatDateDMY(last)) + " · " : ""}Dane: TMDb / JustWatch</span></div>`;
   const tbody = wrap.querySelector("tbody");
