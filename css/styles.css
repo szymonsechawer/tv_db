@@ -1517,14 +1517,18 @@ html[data-theme="jasny"] .st-t.st-avg b{color:#23863f;}
 .hm-mini .hm-pbtn{width:132px;min-width:0;padding:8px 10px !important;}
 .hm-mini .hm-pbtn .hm-pr{gap:6px;}
 /* Start: przyciski odhaczania wąskie – tyle, ile potrzeba */
-.hm-pbtn{min-width:0 !important;width:max-content !important;gap:5px;padding:7px 10px !important;}
+.hm-pbtn{min-width:0 !important;gap:5px;padding:7px 10px !important;}
 .hm-card:not(.hm-mini) .hm-pbtn{align-self:flex-start;margin-top:8px;}
 .hm-pbtn .hm-pr{gap:8px;}
 .hm-pbtn .hm-pn{font-size:14px;}
 .hm-pbtn .hm-pc{font-size:12px;}
 .hm-pbtn .hm-bar{height:4px;}
 /* Start: wszystkie przyciski odhaczania tej samej szerokości */
-.hm-pbtn,.hm-mini .hm-pbtn{width:156px !important;padding-left:9px !important;padding-right:9px !important;flex:none;font-variant-numeric:tabular-nums;}
+.hm-pbtn,.hm-mini .hm-pbtn{padding-left:10px !important;padding-right:10px !important;flex:none;font-variant-numeric:tabular-nums;}
 .hm-pbtn .hm-pr{justify-content:space-between;gap:4px;}
 .hm-pbtn .hm-pc{overflow:hidden;text-overflow:ellipsis;}
 .hm-pbtn .hm-pn{font-size:13.5px;} .hm-pbtn .hm-pc{font-size:11.5px;}
+/* Start: zwarte przyciski – „S2E2 12/16 (5)”, szerokość ustawiana w JS (najszerszy) */
+.hm-pbtn,.hm-mini .hm-pbtn{width:max-content;}
+.hm-pbtn .hm-pr{display:block;white-space:nowrap;}
+.hm-pbtn .hm-pc{overflow:visible;}

@@ -86,7 +86,7 @@ function renderHome(){
   const SR = hmRecentSeries(3);
   // Przycisk jak w Oglądanych: następny odcinek + obejrzane/wszystkie (pozostałe) + pasek.
   const nextBtn = (S)=> S.next && !S.next.unaired
-    ? `<button type="button" class="hm-act hm-next hm-pbtn" title="Dotknij dwa razy, aby odhaczyć"><span class="hm-pr"><b class="hm-pn">S${S.next.s} E${S.next.e}</b><span class="hm-pc">${S.watched}/${S.total} (${S.total - S.watched})</span></span><span class="hm-bar"><i style="width:${S.pct}%"></i></span></button>` : "";
+    ? `<button type="button" class="hm-act hm-next hm-pbtn" title="Dotknij dwa razy, aby odhaczyć"><span class="hm-pr"><b class="hm-pn">S${S.next.s}E${S.next.e}</b> <span class="hm-pc">${S.watched}/${S.total} (${S.total - S.watched})</span></span><span class="hm-bar"><i style="width:${S.pct}%"></i></span></button>` : "";
   const yearOf = (it)=>String(it.premiere_date||"").slice(0,4);
   if (SR.length) {
     const S = SR[0], it = S.item;
@@ -137,6 +137,7 @@ function renderHome(){
     po.innerHTML = po.classList.contains("hm-po-s") ? "" : `<span>${t ? t.innerHTML : ""}</span>`;
   }));
   // Odhaczanie jak w Oglądanych: podwójne dotknięcie, potem krótka zmiana koloru.
+  hmEqualizeButtons(root);
   root.querySelectorAll(".hm-next").forEach(nb=>{
     const card = nb.closest(".hm-card"), id = card.dataset.id, small = card.classList.contains("hm-mini");
     nb.addEventListener("click", (e)=>e.stopPropagation());
@@ -151,7 +152,7 @@ function renderHome(){
           const fill = nb.querySelector(".hm-bar i");
           if (L && fill) fill.style.width = L.pct + "%";
           const pc = nb.querySelector(".hm-pc"); if (L && pc) pc.textContent = `${L.watched}/${L.total} (${L.total - L.watched})`;
-          const pn = nb.querySelector(".hm-pn"); if (pn) pn.textContent = was ? `✓ S${was.s} E${was.e}` : "✓";
+          const pn = nb.querySelector(".hm-pn"); if (pn) pn.textContent = was ? `✓ S${was.s}E${was.e}` : "✓";
           card.classList.remove("hm-flash"); void card.offsetWidth; card.classList.add("hm-flash");
           await new Promise(r=>setTimeout(r, 1100));
         }});
@@ -185,4 +186,13 @@ function renderHome(){
     // Okno informacji otwiera się po dwukrotnym dotknięciu kafelka.
     addDoubleActivation(card, open);
   });
+}
+
+// Wszystkie przyciski odhaczania tej samej szerokości – tyle, ile potrzebuje najszerszy.
+function hmEqualizeButtons(root){
+  const btns = [...root.querySelectorAll(".hm-pbtn")];
+  if (!btns.length) return;
+  btns.forEach(b=>{ b.style.width = "max-content"; });
+  const w = Math.ceil(Math.max(...btns.map(b=>b.getBoundingClientRect().width)));
+  if (w > 0) btns.forEach(b=>{ b.style.width = w + "px"; });
 }
