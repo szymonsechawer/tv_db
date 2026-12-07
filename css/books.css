@@ -149,3 +149,10 @@ html[data-theme="papier"] .bk-stats .st-bar{background:rgba(60,40,20,.1);}
 .bk-form .entry{max-width:100%;}
 .bk-form input[type="date"]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;width:100%;text-align:left;}
 .bk-form input[type="date"]::-webkit-date-and-time-value{text-align:left;}
+/* Pola wyboru w formularzu książki – w stylu aplikacji */
+.bk-sel{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;cursor:pointer;font:inherit;color:var(--text-light);-webkit-tap-highlight-color:transparent;}
+.bk-sel .bk-sel-v{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.bk-sel .bk-sel-ch{width:18px;height:18px;flex:none;color:var(--text-muted);}
+.bk-sel:active{filter:brightness(1.12);}
+.bk-sel-grid{display:grid !important;grid-template-columns:repeat(4,1fr);gap:8px;}
+.bk-sel-grid .sort-menu-item{padding-left:0;padding-right:0;text-align:center;justify-content:center;}

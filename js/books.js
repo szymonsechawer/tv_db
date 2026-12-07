@@ -526,6 +526,43 @@ const VIEW_MODES = [
   {v:"covers", label:"Lista bez okładek"},
   {v:"grid", label:"Same okładki w kolumnach"},
 ];
+// Zamienia <select> na przycisk w stylu pól aplikacji; wybór w oknie aplikacji.
+function bkAppSelect(sel){
+  const label = sel.closest("label");
+  const title = label ? (label.firstChild && label.firstChild.nodeType === 3 ? label.firstChild.textContent.trim() : "") : "";
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "entry bk-sel";
+  btn.innerHTML = `<span class="bk-sel-v"></span><svg class="bk-sel-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
+  sel.style.display = "none";
+  sel.after(btn);
+  const paint = ()=>{ const o = sel.options[sel.selectedIndex]; btn.querySelector(".bk-sel-v").textContent = o ? o.text : ""; };
+  paint();
+  sel.addEventListener("change", paint);
+  btn.addEventListener("click", (e)=>{
+    e.preventDefault();
+    const opts = [...sel.options];
+    const grid = opts.length > 8;
+    const ov = openOverlay(`<div class="modal-header">${escapeHtml(title || "Wybierz")}</div>
+      <div class="modal-body"><div class="sort-menu${grid ? " bk-sel-grid" : ""}"></div></div>
+      <div class="modal-footer"><button class="btn secondary" type="button">Anuluj</button></div>`);
+    const list = ov.querySelector(".sort-menu");
+    opts.forEach(o=>{
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "btn secondary sort-menu-item" + (o.value === sel.value ? " active" : "");
+      b.textContent = o.text;
+      b.addEventListener("click", ()=>{
+        closeOverlay(ov);
+        if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event("change", {bubbles: true})); }
+        paint();
+      });
+      list.appendChild(b);
+    });
+    ov.querySelector(".modal-footer .btn").addEventListener("click", ()=>closeOverlay(ov));
+  });
+  return paint;
+}
+
 function openViewMenu(){
   const overlay = openOverlay(`
     <div class="modal-header">Widok</div>
@@ -1141,6 +1178,9 @@ function openItemDialog({item, preset}){
       if (s === STATUS_READING && !$("#ed-start").value) $("#ed-start").value = todayISODate();
     }
     fill();
+    // Pola wyboru w stylu aplikacji (zamiast systemowego kółka iOS).
+    const refreshSel = [];
+    overlay.querySelectorAll(".bk-form select").forEach(sel=>refreshSel.push(bkAppSelect(sel)));
     $("#ed-status-sel").addEventListener("change", syncVis);
     const pickCover = async ()=>{
       b.title = $("#ed-title").value.trim() || b.title; b.authors = $("#ed-authors").value.split(",").map(s=>s.trim()).filter(Boolean); b.isbn = $("#ed-isbn").value.trim();
