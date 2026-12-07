@@ -260,12 +260,13 @@ function openSortMenu({title, current, includeRating=true, includeAdded=true, in
   });
 }
 
-// Wybór sposobu wyświetlania list (widoki 1-4).
+// Wybór sposobu wyświetlania list (widoki 1-5).
 const VIEW_MODES = [
   {ver:"v1", label:"Lista z paskiem postępu"},
   {ver:"v2", label:"Lista z okładkami i odhaczaniem odcinków"},
   {ver:"v3", label:"Lista bez okładek, z odhaczaniem odcinków"},
   {ver:"v4", label:"Same okładki w kolumnach"},
+  {ver:"v5", label:"Nowy – kafelki jak na stronie Start"},
 ];
 function openViewModeMenu(current){
   return new Promise(resolve=>{
