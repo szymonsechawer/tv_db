@@ -86,7 +86,7 @@ function renderHome(){
   const SR = hmRecentSeries(3);
   // Przycisk jak w Oglądanych: następny odcinek + obejrzane/wszystkie (pozostałe) + pasek.
   const nextBtn = (S)=> S.next && !S.next.unaired
-    ? `<button type="button" class="hm-act hm-next hm-pbtn" title="Dotknij dwa razy, aby odhaczyć"><span class="hm-pr"><b class="hm-pn">S${S.next.s}E${S.next.e}</b> <span class="hm-pc">${S.watched}/${S.total} (${S.total - S.watched})</span></span><span class="hm-bar"><i style="width:${S.pct}%"></i></span></button>` : "";
+    ? `<div class="hm-pbtn hm-pinfo"><span class="hm-pr"><b class="hm-pn">S${S.next.s}E${S.next.e}</b> <span class="hm-pc">${S.watched}/${S.total} (${S.total - S.watched})</span></span><span class="hm-bar"><i style="width:${S.pct}%"></i></span></div>` : "";
   const yearOf = (it)=>String(it.premiere_date||"").slice(0,4);
   if (SR.length) {
     const S = SR[0], it = S.item;
