@@ -32,20 +32,32 @@ function hmSeriesInfo(it, season, ep, ts){
   }
   return {item: it, season, ep, ts, total, watched, next, pct: total ? Math.round(watched / total * 100) : 0};
 }
+// Seriale ze strony Start: tylko Oglądane, które mają jeszcze coś do obejrzenia.
+// Najpierw wg ostatnio odhaczonego odcinka; brakujące miejsca uzupełniają
+// kolejne seriale z Oglądanych (zakończony serial znika, reszta przesuwa się w górę).
 function hmRecentSeries(n){
   const list = [];
-  for (const it of db.items) {
-    if (it.type !== TYPE_SERIES) continue;
-    let best = null;
+  db.items.forEach((it, idx)=>{
+    if (it.type !== TYPE_SERIES || it.status !== STATUS_WATCHING) return;
+    let best = null, left = 0, any = false;
     for (const s of it.seasons||[]) for (const e of s.episodes||[]) {
-      if (e.watched && e.watchedAt && (!best || e.watchedAt > best.ts)) best = {season: s, ep: e, ts: e.watchedAt};
+      any = true;
+      if (!e.watched) left++;
+      else if (!best || (e.watchedAt||0) > (best.ts||0) || (!best.ts && !e.watchedAt && (s.number > best.season.number || (s.number === best.season.number && e.number > best.ep.number)))) best = {season: s, ep: e, ts: e.watchedAt||0};
     }
-    if (best) list.push({it, ...best});
-  }
-  list.sort((a,b)=>b.ts-a.ts);
+    if (!any || !left || !best) return;
+    list.push({it, idx, ...best});
+  });
+  list.sort((a,b)=>(b.ts||0)-(a.ts||0) || a.idx-b.idx);
   return list.slice(0, n).map(x=>hmSeriesInfo(x.it, x.season, x.ep, x.ts));
 }
-function hmSeriesById(id){ return hmRecentSeries(50).find(x=>x.item.id === id) || null; }
+function hmSeriesById(id){
+  const it = db.items.find(x=>x.id === id);
+  if (!it) return null;
+  let best = null;
+  for (const s of it.seasons||[]) for (const e of s.episodes||[]) if (e.watched && (!best || (e.watchedAt||0) >= (best.ts||0))) best = {season: s, ep: e, ts: e.watchedAt||0};
+  return best ? hmSeriesInfo(it, best.season, best.ep, best.ts) : null;
+}
 
 function hmLastMovie(){
   let best = null, bestTs = 0;
