@@ -1010,6 +1010,7 @@ function findItem(id){
 document.getElementById("btn-filter").addEventListener("click", openFilterForCurrentTab);
 
 document.getElementById("btn-view").addEventListener("click", async ()=>{
+  return;   // seriale i filmy mają jeden widok (lista z paskiem postępu)
   const choice = await openViewModeMenu(getUiVersion());
   if (!choice || choice === getUiVersion()) return;
   if (!db.settings) db.settings = {...DEFAULT_SETTINGS};
