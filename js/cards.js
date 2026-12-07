@@ -44,7 +44,6 @@ function lcCardHtml(item, type, status, selected){
   } else {
     if (year) sub.push(year);
     if (item.duration && typeof hmDur === "function") sub.push(hmDur(item.duration));
-    if (status === STATUS_WATCHED && item.watchedAt && typeof hmAgo === "function") sub.push(hmAgo(item.watchedAt, false));
   }
   if (status === STATUS_PLANNED) {
     const since = plannedSinceShort(item.addedAt);
