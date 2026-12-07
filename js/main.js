@@ -91,3 +91,25 @@ initSettingsTab();
   if (typeof saveRemCheckSoon === "function") saveRemCheckSoon();
   if (typeof maybeAutoCheckMovieNew === "function") maybeAutoCheckMovieNew();
 })();
+
+// Zmiana dnia (np. po północy albo gdy aplikacja leżała w tle od wczoraj):
+// odśwież wszystko, co zależy od dzisiejszej daty – wykres tygodnia
+// (od poniedziałku), miesięcy, „dziś” na stronie Start, Nowości itp.
+(function(){
+  let lastDay = dayKeyLocal(Date.now());
+  function checkDay(){
+    const today = dayKeyLocal(Date.now());
+    if (today === lastDay) return;
+    lastDay = today;
+    try {
+      renderAll();
+      if (activeMain === "stats" && typeof switchStatsTab === "function") switchStatsTab(activeStatsTab);
+      else if (activeMain === "summary" && typeof renderSummaryTab === "function") renderSummaryTab();
+      else if (activeMain === "home" && typeof renderHome === "function") renderHome();
+    } catch (e) { console.warn("Odświeżenie po zmianie dnia nie powiodło się", e); }
+  }
+  document.addEventListener("visibilitychange", ()=>{ if (document.visibilityState === "visible") checkDay(); });
+  window.addEventListener("pageshow", checkDay);
+  window.addEventListener("focus", checkDay);
+  setInterval(checkDay, 60 * 1000);
+})();
