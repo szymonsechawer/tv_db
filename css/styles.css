@@ -1479,3 +1479,6 @@ html[data-theme="jasny"] .st-t.st-avg b{color:#23863f;}
 .hm-date{font-size:13px;}
 .hm-cards{gap:8px;padding-top:8px;}
 .hm-card:not(.hm-mini){padding-top:10px;padding-bottom:10px;}
+/* Start: pełne tytuły, zawijane całymi wyrazami */
+.hm-t,.hm-s{overflow-wrap:break-word;word-break:normal;hyphens:none;}
+.hm-mini .hm-t{display:block;-webkit-line-clamp:unset;overflow:visible;}
