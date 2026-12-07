@@ -27,14 +27,14 @@ function lcCardHtml(item, type, status, selected){
   const sub = [], right = [];
   let bar = "", btn = "";
   const r = normalizeRating(item.rating);
-  const ratingHtml = r ? `<div class="lc-rate">★ ${escapeHtml(formatRating(r))}</div>` : "";
+  const ratingHtml = r ? `<div class="lc-rate">${escapeHtml(formatRating(r))}</div>` : "";
   if (isSer) {
     const P = lcSeriesInfo(item);
     if (status === STATUS_PLANNED) {
       if (year) sub.push(year);
       if (P.seasons) sub.push(`${P.seasons} ${P.seasons === 1 ? "sezon" : (P.seasons % 10 >= 2 && P.seasons % 10 <= 4 && (P.seasons % 100 < 10 || P.seasons % 100 >= 20) ? "sezony" : "sezonów")}`);
     } else {
-      if (P.last) sub.push(`S${P.last.s} · O${P.last.e}${P.last.ts && typeof hmAgo === "function" ? " · " + hmAgo(P.last.ts, false) : ""}`);
+      if (P.last) sub.push(`S${P.last.s} · O${P.last.e}${status !== STATUS_WATCHING && P.last.ts && typeof hmAgo === "function" ? " · " + hmAgo(P.last.ts, false) : ""}`);
       else if (year) sub.push(year);
       if (P.total) bar = `<div class="hm-bar"><i style="width:${P.pct}%"></i></div>`;
       if (status !== STATUS_WATCHED && P.next && !P.next.unaired) btn = `<button type="button" class="hm-act hm-next lc-next">✓ S${P.next.s} · O${P.next.e}</button>`;

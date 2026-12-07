@@ -1494,3 +1494,4 @@ html[data-theme="jasny"] .st-t.st-avg b{color:#23863f;}
 .lc-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;}
 .lc-side .title-since{font-size:11.5px;color:var(--text-muted);}
 .lc-card.hm-mov .hm-po{width:44px !important;height:64px !important;}
+.lc-rate{font-size:15px;font-weight:800;color:var(--text-light);}
