@@ -20,25 +20,32 @@ function hmAgo(ts, withTime){
 }
 function hmDayTs(iso){ if (!iso) return 0; const [y,m,d] = String(iso).split("-").map(Number); return y ? new Date(y, (m||1)-1, d||1, 12).getTime() : 0; }
 
-function hmLastSeries(){
-  let best = null, bestTs = 0;
-  for (const it of db.items) {
-    if (it.type !== TYPE_SERIES) continue;
-    for (const s of it.seasons||[]) for (const e of s.episodes||[]) {
-      if (e.watched && (e.watchedAt||0) > bestTs) { bestTs = e.watchedAt; best = {item: it, season: s, ep: e}; }
-    }
-  }
-  if (!best) return null;
+// Ostatnio oglądane seriale (wg czasu odhaczenia ostatniego odcinka), najnowszy pierwszy.
+function hmSeriesInfo(it, season, ep, ts){
   let total = 0, watched = 0, next = null;
-  const seasons = [...(best.item.seasons||[])].sort((a,b)=>(a.number||0)-(b.number||0));
+  const seasons = [...(it.seasons||[])].sort((a,b)=>(a.number||0)-(b.number||0));
   for (const s of seasons) {
     for (const e of [...(s.episodes||[])].sort((a,b)=>(a.number||0)-(b.number||0))) {
       total++; if (e.watched) watched++;
       else if (!next) next = {s: s.number, e: e.number, unaired: typeof isEpisodeUnaired === "function" && isEpisodeUnaired(e)};
     }
   }
-  return {...best, ts: bestTs, total, watched, next};
+  return {item: it, season, ep, ts, total, watched, next, pct: total ? Math.round(watched / total * 100) : 0};
 }
+function hmRecentSeries(n){
+  const list = [];
+  for (const it of db.items) {
+    if (it.type !== TYPE_SERIES) continue;
+    let best = null;
+    for (const s of it.seasons||[]) for (const e of s.episodes||[]) {
+      if (e.watched && e.watchedAt && (!best || e.watchedAt > best.ts)) best = {season: s, ep: e, ts: e.watchedAt};
+    }
+    if (best) list.push({it, ...best});
+  }
+  list.sort((a,b)=>b.ts-a.ts);
+  return list.slice(0, n).map(x=>hmSeriesInfo(x.it, x.season, x.ep, x.ts));
+}
+function hmSeriesById(id){ return hmRecentSeries(50).find(x=>x.item.id === id) || null; }
 
 function hmLastMovie(){
   let best = null, bestTs = 0;
@@ -64,17 +71,27 @@ function renderHome(){
   const greet = now.getHours() >= 18 || now.getHours() < 4 ? "Dobry wieczór" : "Dzień dobry";
   const cards = [];
 
-  const S = hmLastSeries();
-  if (S) {
-    const it = S.item, pct = S.total ? Math.round(S.watched / S.total * 100) : 0;
+  const SR = hmRecentSeries(3);
+  const nextBtn = (S, small)=> S.next && !S.next.unaired
+    ? `<button type="button" class="hm-act hm-next" title="Dotknij dwa razy, aby odhaczyć">✓ ${small ? "" : "Odhacz "}S${S.next.s} · O${S.next.e}</button>` : "";
+  if (SR.length) {
+    const S = SR[0], it = S.item;
     const epT = S.ep.title ? ` „${escapeHtml(S.ep.title)}”` : "";
     const nextTxt = S.next ? `Następny: S${S.next.s} · O${S.next.e}` : "Serial obejrzany w całości";
-    const btn = S.next && !S.next.unaired ? `<button type="button" class="hm-act hm-next" title="Dotknij dwa razy, aby odhaczyć">✓ Odhacz S${S.next.s} · O${S.next.e}</button>` : "";
     cards.push(`<div class="hm-card hm-ser" data-kind="series" data-id="${escapeHtml(it.id)}">
       ${hmPoster(it.poster_path, it.title, "")}
       <div class="hm-in"><div class="hm-lbl">Serial · ${hmAgo(S.ts, true)}</div><div class="hm-t">${escapeHtml(it.title)}</div>
       <div class="hm-s">S${S.season.number} · O${S.ep.number}${epT}</div>
-      <div class="hm-bar"><i style="width:${pct}%"></i></div><div class="hm-m">${nextTxt} · ${pct}% serialu</div>${btn}</div></div>`);
+      <div class="hm-bar"><i style="width:${S.pct}%"></i></div><div class="hm-m">${nextTxt} · ${S.pct}% serialu</div>${nextBtn(S, false)}</div></div>`);
+    for (const S of SR.slice(1)) {
+      const it = S.item;
+      cards.push(`<div class="hm-card hm-ser hm-mini" data-kind="series" data-id="${escapeHtml(it.id)}">
+        ${hmPoster(it.poster_path, "", "hm-po-s")}
+        <div class="hm-in"><div class="hm-t">${escapeHtml(it.title)}</div>
+        <div class="hm-s">S${S.season.number} · O${S.ep.number} · ${hmAgo(S.ts, false)}</div>
+        <div class="hm-bar"><i style="width:${S.pct}%"></i></div></div>
+        ${nextBtn(S, true) || `<div class="hm-m hm-mini-st">${S.next ? "Czeka na premierę" : "Obejrzany"}</div>`}</div>`);
+    }
   } else cards.push(`<div class="hm-card hm-ser hm-empty"><div class="hm-in"><div class="hm-lbl">Serial</div><div class="hm-s">Nie odhaczyłeś jeszcze żadnego odcinka.</div></div></div>`);
 
   const M = hmLastMovie();
@@ -94,7 +111,7 @@ function renderHome(){
     const pct = pages ? Math.min(100, Math.round(cur / pages * 100)) : 0;
     const authors = Array.isArray(b.authors) ? b.authors.join(", ") : (b.authors || b.author || "");
     const prog = K.reading
-      ? `<div class="hm-bar"><i style="width:${pct}%"></i></div><div class="hm-m">${pages ? `${cur} / ${pages} str. · ${pct}%` : `str. ${cur}`}</div><button type="button" class="hm-act" data-act="page">Aktualizuj stronę</button>`
+      ? `<div class="hm-bar"><i style="width:${pct}%"></i></div><div class="hm-row"><div class="hm-m">${pages ? `${cur} / ${pages} str. · ${pct}%` : `str. ${cur}`}</div><button type="button" class="hm-act" data-act="page">Aktualizuj stronę</button></div>`
       : `<div class="hm-m">Przeczytana${pages ? ` · ${pages} str.` : ""}</div>`;
     cards.push(`<div class="hm-card hm-book" data-kind="book" data-id="${escapeHtml(b.id)}">
       <div class="hm-in"><div class="hm-lbl">Książka${K.day ? " · " + hmAgo(hmDayTs(K.day), false) : ""}</div><div class="hm-t">${escapeHtml(b.title||"")}</div>
@@ -106,23 +123,23 @@ function renderHome(){
 
   root.querySelectorAll(".hm-po img").forEach(img=>img.addEventListener("error", ()=>{
     const po = img.parentElement, t = po.closest(".hm-card").querySelector(".hm-t");
-    po.innerHTML = `<span>${t ? t.innerHTML : ""}</span>`;
+    po.innerHTML = po.classList.contains("hm-po-s") ? "" : `<span>${t ? t.innerHTML : ""}</span>`;
   }));
   // Odhaczanie jak w Oglądanych: podwójne dotknięcie, potem krótka zmiana koloru.
-  const nb = root.querySelector(".hm-next");
-  if (nb) {
-    const card = nb.closest(".hm-card"), id = card.dataset.id;
+  root.querySelectorAll(".hm-next").forEach(nb=>{
+    const card = nb.closest(".hm-card"), id = card.dataset.id, small = card.classList.contains("hm-mini");
     nb.addEventListener("click", (e)=>e.stopPropagation());
     nb.addEventListener("touchend", (e)=>e.stopPropagation());
     addDoubleActivation(nb, async ()=>{
       if (nb.classList.contains("hm-busy")) return;
+      const before = hmSeriesById(id), was = before && before.next;
       nb.classList.add("hm-busy");
       try {
-        const res = await markNextEpisodeWatched(id, {beforeRender: async (item)=>{
-          const L = hmLastSeries();
+        const res = await markNextEpisodeWatched(id, {beforeRender: async ()=>{
+          const L = hmSeriesById(id);
           const fill = card.querySelector(".hm-bar i");
-          if (L && fill) fill.style.width = (L.total ? Math.round(L.watched / L.total * 100) : 0) + "%";
-          nb.textContent = L && L.next ? `✓ S${S.next.s} · O${S.next.e} obejrzany` : "✓ Obejrzany";
+          if (L && fill) fill.style.width = L.pct + "%";
+          nb.textContent = was ? `✓ S${was.s} · O${was.e}${small ? "" : " obejrzany"}` : "✓ Obejrzany";
           card.classList.remove("hm-flash"); void card.offsetWidth; card.classList.add("hm-flash");
           await new Promise(r=>setTimeout(r, 1100));
         }});
@@ -132,7 +149,7 @@ function renderHome(){
         }
       } finally { nb.classList.remove("hm-busy"); if (activeMain === "home") renderHome(); }
     });
-  }
+  });
   root.querySelectorAll(".hm-card[data-id]").forEach(card=>{
     const open = async ()=>{
       const id = card.dataset.id, kind = card.dataset.kind;
