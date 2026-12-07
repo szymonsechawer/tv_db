@@ -1495,3 +1495,7 @@ html[data-theme="jasny"] .st-t.st-avg b{color:#23863f;}
 .lc-side .title-since{font-size:11.5px;color:var(--text-muted);}
 .lc-card.hm-mov .hm-po{width:44px !important;height:64px !important;}
 .lc-rate{font-size:15px;font-weight:800;color:var(--text-light);}
+.lc-when{flex:none;font-size:13px;font-weight:700;color:var(--hc);text-align:right;max-width:34%;}
+.lc-day{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);margin:8px 4px 0;}
+.lc-day.today{color:#3b8fd9;}
+.episodes-feed > .lc-list{padding-top:0;}

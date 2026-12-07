@@ -141,6 +141,22 @@ function renderUpcomingTable(){
     return;
   }
   if (upGrid) { upGrid.style.display = "none"; upGrid.innerHTML = ""; }
+  const upCards = tableWrapEl.querySelector(":scope > .lc-list");
+  if (useCardList()) {
+    upTable.style.display = "none";
+    const list = lcEnsureList(tableWrapEl);
+    renderSimpleCards(list, rows.map(row=>{
+      const linkedItem = row.item_id ? findItem(row.item_id) : null;
+      return {
+        poster_path: linkedItem && linkedItem.poster_path, title: row.title, kind: "series",
+        sub: `Sezon ${row.season_number}${row.air_date ? " · " + formatDateDMY(row.air_date) : ""}`,
+        right: formatDaysLabel(row.days), selected: selectedId[key] === upcomingKeyOf(row),
+        onSelect: ()=>{ selectedId[key] = upcomingKeyOf(row); }, onOpen: ()=>openUpcomingViewDialog(row),
+      };
+    }), "Brak nowości. Kliknij „Sprawdź”.");
+    return;
+  }
+  if (upCards) { upCards.style.display = "none"; upCards.innerHTML = ""; }
   upTable.style.display = "";
 
   thead.innerHTML = "";
@@ -700,6 +716,22 @@ function renderEpisodesFeed(feed){
     empty.className = "feed-empty muted";
     empty.textContent = "Brak nadchodzących odcinków w najbliższym czasie. Wybierz w menu „Sprawdź nadchodzące”, żeby pobrać aktualne daty z TMDb.";
     feed.appendChild(empty);
+    return;
+  }
+  if (useCardList()) {
+    const entries = []; let last = null;
+    for (const r of rows) {
+      const label = feedGroupLabel(r);
+      if (label !== last) { entries.push({header: label, today: r.days === 0}); last = label; }
+      entries.push({
+        poster_path: r.item && r.item.poster_path, title: (r.item && r.item.title) || r.title || "", kind: "series",
+        sub: `S${r.season} · O${r.episode}${r.epTitle ? " · " + r.epTitle : ""}`,
+        right: r.days === 0 ? "dziś" : formatDaysLabel(r.days),
+        onOpen: r.item ? ()=>openViewDialog(r.item.id) : null,
+      });
+    }
+    const box = document.createElement("div"); box.className = "lc-list"; feed.appendChild(box);
+    renderSimpleCards(box, entries);
     return;
   }
   let lastLabel = null;

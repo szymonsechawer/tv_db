@@ -34,7 +34,7 @@ function lcCardHtml(item, type, status, selected){
       if (year) sub.push(year);
       if (P.seasons) sub.push(`${P.seasons} ${P.seasons === 1 ? "sezon" : (P.seasons % 10 >= 2 && P.seasons % 10 <= 4 && (P.seasons % 100 < 10 || P.seasons % 100 >= 20) ? "sezony" : "sezonów")}`);
     } else {
-      if (P.last) sub.push(`S${P.last.s} · O${P.last.e}${status !== STATUS_WATCHING && P.last.ts && typeof hmAgo === "function" ? " · " + hmAgo(P.last.ts, false) : ""}`);
+      if (P.last) sub.push(`S${P.last.s} · O${P.last.e}`);
       else if (year) sub.push(year);
       if (P.total) bar = `<div class="hm-bar"><i style="width:${P.pct}%"></i></div>`;
       if (status !== STATUS_WATCHED && P.next && !P.next.unaired) btn = `<button type="button" class="hm-act hm-next lc-next">✓ S${P.next.s} · O${P.next.e}</button>`;
@@ -101,4 +101,34 @@ function renderCardList(pane, display, type, status, key){
       } finally { nb.classList.remove("hm-busy"); }
     });
   });
+}
+
+// Prosty kafelek (Nowości, Nadchodzące): okładka, tytuł, opis, coś po prawej.
+function lcSimpleCardHtml({poster_path, title, sub, right, kind, selected, idx}){
+  return `<div class="hm-card hm-mini lc-card ${kind === "movie" ? "hm-mov" : "hm-ser"}${selected ? " selected" : ""}" data-idx="${idx}">
+    ${lcPoster(poster_path)}
+    <div class="hm-in"><div class="hm-t">${escapeHtml(title||"")}</div>${sub ? `<div class="hm-s">${escapeHtml(sub)}</div>` : ""}</div>
+    ${right ? `<div class="lc-when">${escapeHtml(right)}</div>` : ""}</div>`;
+}
+// entries: [{poster_path,title,sub,right,kind,selected,onOpen,onSelect, header?}]
+function renderSimpleCards(container, entries, emptyText){
+  container.innerHTML = entries.length
+    ? entries.map((e,i)=> e.header !== undefined ? `<div class="lc-day${e.today ? " today" : ""}">${escapeHtml(e.header)}</div>` : lcSimpleCardHtml({...e, idx: i})).join("")
+    : `<div class="lc-empty">${escapeHtml(emptyText || "Brak pozycji.")}</div>`;
+  container.querySelectorAll(".hm-po img").forEach(img=>img.addEventListener("error", ()=>img.remove()));
+  container.querySelectorAll(".lc-card").forEach(card=>{
+    const e = entries[Number(card.dataset.idx)];
+    card.addEventListener("click", ()=>{
+      container.querySelectorAll(".lc-card.selected").forEach(c=>c.classList.remove("selected"));
+      card.classList.add("selected");
+      if (e.onSelect) e.onSelect();
+    });
+    if (e.onOpen) addDoubleActivation(card, e.onOpen);
+  });
+}
+function lcEnsureList(host, after){
+  let list = host.querySelector(":scope > .lc-list");
+  if (!list) { list = document.createElement("div"); list.className = "lc-list"; if (after) after.after(list); else host.appendChild(list); }
+  list.style.display = "";
+  return list;
 }
