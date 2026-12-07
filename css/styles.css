@@ -1516,3 +1516,10 @@ html[data-theme="jasny"] .st-t.st-avg b{color:#23863f;}
 .hm-card.hm-flash .hm-pbtn .hm-bar i{background:#fff !important;animation:none;}
 .hm-mini .hm-pbtn{width:132px;min-width:0;padding:8px 10px !important;}
 .hm-mini .hm-pbtn .hm-pr{gap:6px;}
+/* Start: przyciski odhaczania wąskie – tyle, ile potrzeba */
+.hm-pbtn{min-width:0 !important;width:max-content !important;gap:5px;padding:7px 10px !important;}
+.hm-card:not(.hm-mini) .hm-pbtn{align-self:flex-start;margin-top:8px;}
+.hm-pbtn .hm-pr{gap:8px;}
+.hm-pbtn .hm-pn{font-size:14px;}
+.hm-pbtn .hm-pc{font-size:12px;}
+.hm-pbtn .hm-bar{height:4px;}
