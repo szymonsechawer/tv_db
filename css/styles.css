@@ -1523,3 +1523,8 @@ html[data-theme="jasny"] .st-t.st-avg b{color:#23863f;}
 .hm-pbtn .hm-pn{font-size:14px;}
 .hm-pbtn .hm-pc{font-size:12px;}
 .hm-pbtn .hm-bar{height:4px;}
+/* Start: wszystkie przyciski odhaczania tej samej szerokości */
+.hm-pbtn,.hm-mini .hm-pbtn{width:156px !important;padding-left:9px !important;padding-right:9px !important;flex:none;font-variant-numeric:tabular-nums;}
+.hm-pbtn .hm-pr{justify-content:space-between;gap:4px;}
+.hm-pbtn .hm-pc{overflow:hidden;text-overflow:ellipsis;}
+.hm-pbtn .hm-pn{font-size:13.5px;} .hm-pbtn .hm-pc{font-size:11.5px;}
