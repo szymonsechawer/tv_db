@@ -36,7 +36,7 @@ const STATUS_INFO = {
   [STATUS_ABANDONED]: {color:"#d9534f", sub:"Nie skończysz jej"},
 };
 const STATUS_ORDER = [STATUS_READING, STATUS_READ, STATUS_PLANNED, STATUS_PAUSED, STATUS_ABANDONED];
-const FORMATS = {paper:"Papierowa", ebook:"E-book", audio:"Audiobook"};
+const FORMATS = {paper:"Książka", ebook:"E-book", audio:"Audiobook"};
 const COL_LABELS = {title:"Tytuł", progress:"Postęp", rating:"Ocena", pages:"Strony", del:""};
 
 let activeStatus = STATUS_READING;
@@ -477,7 +477,7 @@ function openFilterForCurrentTab(){
       ${chips("author", countValues(items, i=>i.authors||[]), "Autor")}
       ${chips("genre", countValues(items, i=>i.genres||[]), "Gatunek")}
       ${chips("tag", countValues(items, i=>i.tags||[]), "Tag")}
-      ${chips("format", countValues(items, i=>[i.format]), "Forma")}
+      ${chips("format", countValues(items, i=>[i.format]), "Format")}
       ${status === STATUS_READ ? chips("year", years, "Rok przeczytania") : ""}
       <div class="aw-lbl">Minimalna ocena</div>
       <div class="aw-tags" data-key="minRating">${[0,5,6,7,8,9].map(v=>`<button type="button" class="aw-tag${(f.minRating||0)===v?" on":""}" data-v="${v}">${v ? v + "+" : "Dowolna"}</button>`).join("")}</div>
@@ -799,7 +799,7 @@ function openViewDialog(id){
     vlRow("Data wydania", escapeHtml(item.published ? formatDateDMY(item.published) : "")),
     vlRow("Miejsce wydania", escapeHtml(item.publish_place)),
     vlRow("Strony", pages ? String(pages) : ""),
-    vlRow("Forma", item.format && item.format !== "paper" ? escapeHtml(FORMATS[item.format]) : ""),
+    vlRow("Format", item.format && item.format !== "paper" ? escapeHtml(FORMATS[item.format]) : ""),
     vlRow("Język", escapeHtml(langName(item.language))),
     vlRow("ISBN", escapeHtml(item.isbn)),
   ].join("");
@@ -1093,7 +1093,7 @@ function openItemDialog({item, preset}){
           <label id="ed-cur-wrap">Aktualna strona<input class="entry" id="ed-cur" type="number" inputmode="numeric" min="0"></label>
           <label>Rozpoczęto<input class="entry" id="ed-start" type="date"></label>
           <label id="ed-fin-wrap">Przeczytano<input class="entry" id="ed-fin" type="date"></label>
-          <label class="bk-edit-only">Forma<select class="entry" id="ed-format">${Object.entries(FORMATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
+          <label>Format<select class="entry" id="ed-format">${Object.entries(FORMATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
           <label>Data / rok wydania<input class="entry" id="ed-published" type="text" placeholder="np. 2019"></label>
           <label>Wydawnictwo<input class="entry" id="ed-publisher" type="text"></label>
           <label>Tłumacz<input class="entry" id="ed-translator" type="text"></label>
@@ -1115,7 +1115,7 @@ function openItemDialog({item, preset}){
         <button class="btn" id="ed-ok">${isNew ? "Dodaj" : "Zapisz"}</button>
       </div>`, {wide:true});
     overlay.classList.add("bk-edit");
-    // Przy dodawaniu nowej książki: bez okładki i formy (można je uzupełnić później w Edycji).
+    // Przy dodawaniu nowej książki: bez okładki (można ją dodać później w Edycji).
     if (isNew) overlay.classList.add("bk-adding");
     const $ = s=>overlay.querySelector(s);
     const set = (s, v)=>{ $(s).value = v ?? ""; };
@@ -1123,7 +1123,7 @@ function openItemDialog({item, preset}){
       set("#ed-title", b.title); set("#ed-subtitle", b.subtitle); set("#ed-authors", (b.authors||[]).join(", "));
       set("#ed-status-sel", b.status); set("#ed-rating", String(normalizeRating(b.rating) ? Math.round(normalizeRating(b.rating)*2)/2 : 0));
       set("#ed-pages", b.pages || ""); set("#ed-cur", b.current_page || ""); set("#ed-start", b.started_date); set("#ed-fin", b.finished_date);
-      set("#ed-format", b.format); set("#ed-published", b.published); set("#ed-publisher", b.publisher); set("#ed-isbn", b.isbn);
+      set("#ed-format", b.format || "paper"); set("#ed-published", b.published); set("#ed-publisher", b.publisher); set("#ed-isbn", b.isbn);
       set("#ed-translator", b.translator); set("#ed-orig", b.original_title); set("#ed-edition", b.edition); set("#ed-place", b.publish_place);
       set("#ed-series", b.series); set("#ed-series-no", b.series_no); set("#ed-lang", b.language); set("#ed-rereads", (b.rereads||0) + 1);
       set("#ed-genres", (b.genres||[]).join(", ")); set("#ed-desc", b.description);
