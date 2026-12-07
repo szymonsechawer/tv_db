@@ -362,11 +362,13 @@ function renderTable(type, status){
     return;
   }
   if (grid) { grid.style.display = "none"; grid.innerHTML = ""; }
-  if (typeof renderCardList === "function") {
+  const lcl0 = pane.querySelector(".lc-list");
+  if (typeof renderCardList === "function" && useCardList()) {
     table.style.display = "none";
     renderCardList(pane, display, type, status, key);
     return;
   }
+  if (lcl0) { lcl0.style.display = "none"; lcl0.innerHTML = ""; }
   table.style.display = "";
 
   thead.innerHTML = "";

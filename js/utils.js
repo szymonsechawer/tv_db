@@ -27,7 +27,7 @@ function normalizeSettings(s){
   if (s && typeof s === "object") {
     if (typeof s.tmdb_key === "string") out.tmdb_key = s.tmdb_key;
     if (typeof s.tmdb_auto === "boolean") out.tmdb_auto = s.tmdb_auto;
-    if (["v1","v2","v3","v4"].includes(s.ui_version)) out.ui_version = s.ui_version;
+    if (["v1","v2","v3","v4","v5"].includes(s.ui_version)) out.ui_version = s.ui_version;
     if (typeof s.theme === "string") out.theme = s.theme;
   }
   return out;
@@ -51,6 +51,11 @@ function markNextInDialog(){
 
 // Czy okładka ma być pokazywana na liście, po lewej stronie tytułu -
 // dotyczy tylko wersji 2 (v1 i v3 pokazują okładkę w oknie informacji).
+// Widok 5 („Nowy”): kafelki jak na stronie Start.
+function useCardList(){
+  return getUiVersion() === "v5";
+}
+
 function showPosterInList(){
   return getUiVersion() === "v2";
 }
