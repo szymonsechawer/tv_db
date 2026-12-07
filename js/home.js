@@ -73,22 +73,22 @@ function renderHome(){
 
   const SR = hmRecentSeries(3);
   const nextBtn = (S, small)=> S.next && !S.next.unaired
-    ? `<button type="button" class="hm-act hm-next" title="Dotknij dwa razy, aby odhaczyć">✓ ${small ? "" : "Odhacz "}S${S.next.s} · O${S.next.e}</button>` : "";
+    ? `<button type="button" class="hm-act hm-next" title="Dotknij dwa razy, aby odhaczyć">✓ ${small ? "" : "Odhacz "}S${S.next.s} E${S.next.e}</button>` : "";
   if (SR.length) {
     const S = SR[0], it = S.item;
     const epT = S.ep.title ? ` „${escapeHtml(S.ep.title)}”` : "";
-    const nextTxt = S.next ? `Następny: S${S.next.s} · O${S.next.e}` : "Serial obejrzany w całości";
+    const nextTxt = S.next ? `Następny: S${S.next.s} E${S.next.e}` : "Serial obejrzany w całości";
     cards.push(`<div class="hm-card hm-ser" data-kind="series" data-id="${escapeHtml(it.id)}">
       ${hmPoster(it.poster_path, it.title, "")}
-      <div class="hm-in"><div class="hm-lbl">Serial · ${hmAgo(S.ts, true)}</div><div class="hm-t">${escapeHtml(it.title)}</div>
-      <div class="hm-s">S${S.season.number} · O${S.ep.number}${epT}</div>
-      <div class="hm-bar"><i style="width:${S.pct}%"></i></div><div class="hm-m">${nextTxt} · ${S.pct}% serialu</div>${nextBtn(S, false)}</div></div>`);
+      <div class="hm-in"><div class="hm-lbl">Serial</div><div class="hm-t">${escapeHtml(it.title)}</div>
+      <div class="hm-s">S${S.season.number} E${S.ep.number} - ${hmAgo(S.ts, false)}</div>
+      <div class="hm-bar"><i style="width:${S.pct}%"></i></div><div class="hm-m">${nextTxt} - ${S.pct}% serialu</div>${nextBtn(S, false)}</div></div>`);
     for (const S of SR.slice(1)) {
       const it = S.item;
       cards.push(`<div class="hm-card hm-ser hm-mini" data-kind="series" data-id="${escapeHtml(it.id)}">
         ${hmPoster(it.poster_path, "", "hm-po-s")}
         <div class="hm-in"><div class="hm-t">${escapeHtml(it.title)}</div>
-        <div class="hm-s">S${S.season.number} · O${S.ep.number} · ${hmAgo(S.ts, false)}</div>
+        <div class="hm-s">S${S.season.number} E${S.ep.number} - ${hmAgo(S.ts, false)}</div>
         <div class="hm-bar"><i style="width:${S.pct}%"></i></div></div>
         ${nextBtn(S, true) || `<div class="hm-m hm-mini-st">${S.next ? "Czeka na premierę" : "Obejrzany"}</div>`}</div>`);
     }
@@ -98,7 +98,7 @@ function renderHome(){
   if (M) {
     const it = M.item;
     const year = String(it.premiere_date||"").slice(0,4);
-    const sub = [year, it.duration ? hmDur(it.duration) : ""].filter(Boolean).join(" · ");
+    const sub = [year, it.duration ? hmDur(it.duration) : ""].filter(Boolean).join(" - ");
     cards.push(`<div class="hm-card hm-mov" data-kind="movie" data-id="${escapeHtml(it.id)}">
       ${hmPoster(it.poster_path, it.title, "")}
       <div class="hm-in"><div class="hm-lbl">Film · ${hmAgo(M.ts, M.exact)}</div><div class="hm-t">${escapeHtml(it.title)}</div>
@@ -139,7 +139,7 @@ function renderHome(){
           const L = hmSeriesById(id);
           const fill = card.querySelector(".hm-bar i");
           if (L && fill) fill.style.width = L.pct + "%";
-          nb.textContent = was ? `✓ S${was.s} · O${was.e}${small ? "" : " obejrzany"}` : "✓ Obejrzany";
+          nb.textContent = was ? `✓ S${was.s} E${was.e}${small ? "" : " obejrzany"}` : "✓ Obejrzany";
           card.classList.remove("hm-flash"); void card.offsetWidth; card.classList.add("hm-flash");
           await new Promise(r=>setTimeout(r, 1100));
         }});
