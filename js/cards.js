@@ -34,16 +34,16 @@ function lcCardHtml(item, type, status, selected){
       if (year) sub.push(year);
       if (P.seasons) sub.push(`${P.seasons} ${P.seasons === 1 ? "sezon" : (P.seasons % 10 >= 2 && P.seasons % 10 <= 4 && (P.seasons % 100 < 10 || P.seasons % 100 >= 20) ? "sezony" : "sezonów")}`);
     } else {
-      if (P.last) sub.push(`S${P.last.s} · O${P.last.e}`);
+      if (status === STATUS_WATCHED) { if (year) sub.push(year); }
+      else if (P.last) sub.push(`S${P.last.s} · O${P.last.e}`);
       else if (year) sub.push(year);
       if (P.total) bar = `<div class="hm-bar"><i style="width:${P.pct}%"></i></div>`;
       if (status !== STATUS_WATCHED && P.next && !P.next.unaired) btn = `<button type="button" class="hm-act hm-next lc-next">✓ S${P.next.s} · O${P.next.e}</button>`;
-      else if (status === STATUS_WATCHED) { if (P.total) sub.push(`${P.watched}/${P.total} odc.`); }
       else if (P.next && P.next.unaired) right.push(`<div class="hm-m">Czeka na premierę</div>`);
     }
   } else {
     if (year) sub.push(year);
-    if (item.duration && typeof hmDur === "function") sub.push(hmDur(item.duration));
+    if (status !== STATUS_WATCHED && item.duration && typeof hmDur === "function") sub.push(hmDur(item.duration));
   }
   if (status === STATUS_PLANNED) {
     const since = plannedSinceShort(item.addedAt);
