@@ -356,11 +356,17 @@ function renderTable(type, status){
   const grid = pane.querySelector(".poster-grid");
   if (isGridView() && grid) {
     table.style.display = "none";
+    const lcl = pane.querySelector(".lc-list"); if (lcl) lcl.style.display = "none";
     grid.style.display = "";
     renderPosterGrid(grid, display.map(item=>({title: item.title || "", poster_path: item.poster_path, onOpen: ()=>openViewDialog(item.id)})));
     return;
   }
   if (grid) { grid.style.display = "none"; grid.innerHTML = ""; }
+  if (typeof renderCardList === "function") {
+    table.style.display = "none";
+    renderCardList(pane, display, type, status, key);
+    return;
+  }
   table.style.display = "";
 
   thead.innerHTML = "";

@@ -30,6 +30,7 @@ const SHELL_FILES = [
   "./js/settings.js?v=3.41",
   "./js/tabs.js?v=3.41",
   "./js/main.js?v=3.41",
+  "./js/cards.js?v=3.41",
   "./js/home.js?v=3.41",
   "./js/menu.js?v=3.41",
   "./icons/icon-192-v3.png",
