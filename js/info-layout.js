@@ -318,7 +318,27 @@ function applyNewInfoLayout(overlay, ctx){
       img.addEventListener("click", ()=>{ if (typeof openPosterLightbox === "function") openPosterLightbox(tmdbPosterUrl(c.poster_path, "w780")); });
     }
     const nb = hero.querySelector('[data-act="next"]');
-    if (nb) nb.addEventListener("click", async ()=>{ nb.disabled = true; nb.textContent = "Odhaczanie…"; await onMarkNext(); render(); });
+    // Odhaczanie podwójnym dotknięciem; na czas odhaczania biała ramka
+    // (ramka trwa także po przerysowaniu nagłówka w trakcie odhaczania).
+    if (nb) {
+      nb.title = "Dotknij dwa razy, aby odhaczyć";
+      const since = ctx._flashT0 ? Date.now() - ctx._flashT0 : Infinity;
+      if (since < 1100) { nb.classList.add("vd-busy", "vd-flash"); nb.style.animationDelay = `-${since}ms`; }
+      nb.addEventListener("dblclick", (e)=>e.stopPropagation());
+      nb.addEventListener("touchend", (e)=>e.stopPropagation());
+      addDoubleActivation(nb, async ()=>{
+        if (ctx._flashT0) return;
+        const t0 = ctx._flashT0 = Date.now();
+        nb.classList.add("vd-busy", "vd-flash");
+        try { await onMarkNext(); }
+        finally {
+          const left = 1100 - (Date.now() - t0);
+          if (left > 0) await new Promise(r=>setTimeout(r, left));
+          ctx._flashT0 = 0;
+          render();
+        }
+      });
+    }
     const wb = hero.querySelector('[data-act="watched"]');
     if (wb) wb.addEventListener("click", async ()=>{ wb.disabled = true; await quickMarkMovieWatched(id); render(); if (ctx.onChange) ctx.onChange(); });
 
