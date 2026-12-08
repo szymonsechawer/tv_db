@@ -813,10 +813,10 @@ function renderPosterGrid(grid, items, emptyText){
 const filterState = {};
 
 function emptyFilter(){
-  return {genres:[], yearFrom:"", yearTo:"", minRating:0, countries:[], providers:[], tags:[]};
+  return {kinds:[], genres:[], yearFrom:"", yearTo:"", minRating:0, countries:[], providers:[], tags:[]};
 }
 function filterIsActive(f){
-  return !!(f && (f.genres.length || f.yearFrom || f.yearTo || f.minRating || f.countries.length || f.providers.length || f.tags.length));
+  return !!(f && ((f.kinds||[]).length || f.genres.length || f.yearFrom || f.yearTo || f.minRating || f.countries.length || f.providers.length || f.tags.length));
 }
 function itemYear(i){
   const m = String(i.premiere_date||"").match(/\d{4}/);
@@ -829,7 +829,9 @@ function itemProviders(i){
   const wp = i.watch_providers;
   return wp ? (wp.flatrate||[]) : [];
 }
+function itemKindLabel(i){ return i.type === TYPE_SERIES ? "Serial" : "Film"; }
 function itemMatchesFilter(i, f){
+  if ((f.kinds||[]).length && !f.kinds.includes(itemKindLabel(i))) return false;
   if (f.genres.length && !f.genres.some(g => (i.genres||[]).includes(g))) return false;
   const y = itemYear(i);
   if (f.yearFrom && (y==null || y < +f.yearFrom)) return false;
@@ -842,6 +844,7 @@ function itemMatchesFilter(i, f){
 }
 function filterSummaryParts(f){
   const parts = [];
+  if ((f.kinds||[]).length) parts.push(f.kinds.join(", "));
   if (f.genres.length) parts.push(f.genres.join(", "));
   if (f.yearFrom || f.yearTo) parts.push(`${f.yearFrom||"…"}–${f.yearTo||"…"}`);
   if (f.minRating) parts.push(`ocena ≥ ${f.minRating}`);
@@ -887,13 +890,15 @@ function openFilterDialog(title, items, current){
     for (const i of items) for (const v of getter(i)) if (v) m.set(v, (m.get(v)||0)+1);
     return [...m.entries()].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0], "pl"));
   };
+  const kindValues = count(i=>[itemKindLabel(i)]);
   const groups = [
+    {key:"kinds", label:"Film czy serial", values: kindValues.length > 1 ? kindValues : []},
     {key:"genres", label:"Gatunek", values: count(i=>i.genres||[])},
     {key:"providers", label:"Gdzie obejrzeć (streaming)", values: count(itemProviders)},
     {key:"countries", label:"Kraj", values: count(itemCountries)},
     {key:"tags", label:"Tagi", values: count(i=>i.tags||[])},
   ];
-  const f = JSON.parse(JSON.stringify(current || emptyFilter()));
+  const f = Object.assign(emptyFilter(), JSON.parse(JSON.stringify(current || emptyFilter())));
   return new Promise(resolve=>{
     const ratingOpts = [0,5,6,7,8,9].map(r=>`<option value="${r}">${r ? "≥ " + r : "dowolna"}</option>`).join("");
     const overlay = openOverlay(`
