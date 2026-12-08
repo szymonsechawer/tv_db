@@ -29,6 +29,7 @@ document.getElementById("search-input").addEventListener("input", (e)=>{
 });
 
 document.getElementById("search-clear-btn").addEventListener("click", ()=>{
+  gsSort = null; gsFilter = null;
   const searchInputEl = document.getElementById("search-input");
   searchInputEl.value = "";
   searchQuery = "";
@@ -72,6 +73,31 @@ function globalSearchItems(q){
   const starts = (i)=> (i.title||"").toLowerCase().startsWith(search) ? 0 : 1;
   return items.sort((a,b)=> starts(a)-starts(b) || (a.title||"").localeCompare(b.title||"", "pl"));
 }
+// Sortowanie i filtr wyników wyszukiwania (także po #tagach).
+let gsSort = null;      // [kolumna, odwrotnie] albo null = trafność
+let gsFilter = null;    // jak filtr list (rok, ocena, gatunek, streaming, kraj, tagi)
+function gsApply(items){
+  if (gsFilter && filterIsActive(gsFilter)) items = items.filter(i=>itemMatchesFilter(i, gsFilter));
+  if (gsSort) {
+    const [col, rev] = gsSort;
+    items = items.slice().sort((a,b)=>{ const r = compareKeys(sortKey(a, col, a.type), sortKey(b, col, b.type)); return rev ? -r : r; });
+  }
+  return items;
+}
+async function openGlobalSearchSort(){
+  const choice = await openSortMenu({title: "Sortuj — wyniki wyszukiwania", current: gsSort || ["lp", false], includeRating: true, includeAdded: true});
+  if (!choice) return;
+  gsSort = choice === "reset" ? null : choice;
+  renderGlobalSearch();
+}
+async function openGlobalSearchFilter(){
+  const items = globalSearchItems(searchQuery);
+  const res = await openFilterDialog("Filtruj — wyniki wyszukiwania", items, gsFilter);
+  if (!res) return;
+  gsFilter = filterIsActive(res) ? res : null;
+  renderGlobalSearch();
+}
+
 function renderGlobalSearch(){
   const on = !!searchQuery.trim();
   document.body.classList.toggle("gsearch-on", on);
@@ -79,9 +105,14 @@ function renderGlobalSearch(){
   if (!body) return;
   body.innerHTML = "";
   if (!on) return;
-  const items = globalSearchItems(searchQuery);
-  const bookHits = (typeof Books !== "undefined") ? Books.searchRows(searchQuery) : [];
-  document.getElementById("gs-head").textContent = `Wyniki (${items.length + bookHits.length})`;
+  const allItems = globalSearchItems(searchQuery);
+  const items = gsApply(allItems);
+  const filtered = !!(gsFilter && filterIsActive(gsFilter));
+  let bookHits = (typeof Books !== "undefined") ? Books.searchRows(searchQuery) : [];
+  if (filtered) bookHits = [];   // filtr dotyczy filmów i seriali
+  else if (gsSort && gsSort[0] === "title") bookHits = bookHits.slice().sort((a,b)=>(a.title||"").localeCompare(b.title||"", "pl") * (gsSort[1] ? -1 : 1));
+  document.getElementById("gs-head").textContent = `Wyniki (${items.length + bookHits.length}${filtered ? ` z ${allItems.length}` : ""})`;
+  const fb = document.getElementById("btn-filter"); if (fb) fb.classList.toggle("filter-on", filtered);
   for (const b of bookHits) {
     const tr = document.createElement("tr");
     tr.innerHTML = `<td class="col-title"><span class="gs-t"></span><span class="gs-y"></span></td>

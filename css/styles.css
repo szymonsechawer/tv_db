@@ -1096,7 +1096,9 @@ input.set-switch{width:46px !important;min-width:46px;height:28px !important;pad
 #tab-search{display:none;}
 body.gsearch-on #main-content > .type-tab.active{display:none !important;}
 body.gsearch-on #tab-search{display:flex !important;}
-body.gsearch-on #button-bar-sort-row,body.gsearch-on #button-bar-check-row{display:none !important;}
+body.gsearch-on #button-bar-check-row{display:none !important;}
+body.gsearch-on #button-bar-sort-row{display:flex !important;}
+body.gsearch-on #btn-view{display:none !important;}
 .gs-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;}
 .gs-table{width:100%;}
 .gs-table th.col-gs,.gs-table td.col-gs{text-align:right;white-space:nowrap;width:1%;}
