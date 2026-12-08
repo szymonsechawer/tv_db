@@ -1008,7 +1008,10 @@ function findItem(id){
   return db.items.find(i=>i.id===id) || null;
 }
 
-document.getElementById("btn-filter").addEventListener("click", openFilterForCurrentTab);
+document.getElementById("btn-filter").addEventListener("click", ()=>{
+  if (searchQuery.trim() && typeof openGlobalSearchFilter === "function") return openGlobalSearchFilter();
+  return openFilterForCurrentTab();
+});
 
 document.getElementById("btn-view").addEventListener("click", async ()=>{
   return;   // seriale i filmy mają jeden widok (lista z paskiem postępu)
@@ -1022,6 +1025,7 @@ document.getElementById("btn-view").addEventListener("click", async ()=>{
 });
 
 document.getElementById("btn-sort").addEventListener("click", async ()=>{
+  if (searchQuery.trim() && typeof openGlobalSearchSort === "function") return openGlobalSearchSort();
   if (activeMain !== TYPE_MOVIE && activeMain !== TYPE_SERIES) return;
   const type = activeMain;
   const status = activeStatus[type];

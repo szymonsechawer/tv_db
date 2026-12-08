@@ -1622,6 +1622,7 @@ function init(){
   // Przyciski Sortuj / Filtruj / Widok działają na książkach, gdy otwarta jest ta zakładka.
   document.addEventListener("click", (e)=>{
     if (activeMain !== "books") return;
+    if (typeof searchQuery !== "undefined" && searchQuery.trim()) return;   // wyniki wyszukiwania mają własne sortowanie/filtr
     const b = e.target.closest && e.target.closest("#btn-sort, #btn-filter, #btn-view");
     if (!b) return;
     e.stopPropagation(); e.preventDefault();
