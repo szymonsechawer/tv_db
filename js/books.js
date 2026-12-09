@@ -346,6 +346,12 @@ function renderTable(status){
   for (const item of items) {
     const tr = document.createElement("tr");
     tr.dataset.id = item.id;
+    // Czytane: postęp (strony) jako delikatny cień w tle wiersza.
+    if (item.status === STATUS_READING && Number(item.pages) > 0) {
+      const pct = Math.min(100, Math.max(0, (Number(item.current_page)||0) / Number(item.pages) * 100));
+      tr.classList.add("pg-row", "pg-book");
+      tr.style.setProperty("--pg", Math.round(pct * 10) / 10 + "%");
+    }
     for (const c of columns) {
       const td = document.createElement("td");
       td.className = `col-${c}`;
@@ -364,7 +370,25 @@ function renderTable(status){
     addDoubleActivation(tr, ()=>openViewDialog(item.id));
     tbody.appendChild(tr);
   }
+  requestAnimationFrame(()=>pgSpanRows(tbody));
 }
+// Cień postępu przez cały wiersz (kilka kolumn): każda komórka dostaje
+// fragment wspólnego tła o szerokości całego wiersza.
+function pgSpanRows(root){
+  root.querySelectorAll("tr.pg-row").forEach(tr=>{
+    const tds = [...tr.children];
+    if (tds.length < 2) return;
+    const r0 = tr.getBoundingClientRect();
+    if (!r0.width) return;
+    tds.forEach(td=>{
+      const off = td.getBoundingClientRect().left - r0.left;
+      td.style.backgroundSize = `${r0.width}px 100%, auto`;
+      td.style.backgroundPosition = `${-off}px 0, 0 0`;
+      td.style.backgroundRepeat = "no-repeat";
+    });
+  });
+}
+window.addEventListener("resize", ()=>{ document.querySelectorAll("#tab-books tbody").forEach(pgSpanRows); });
 function emptyTextFor(status){
   return ({
     [STATUS_READING]: "Nic teraz nie czytasz. Dodaj książkę przyciskiem „Dodaj”.",
