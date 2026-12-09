@@ -90,13 +90,13 @@ function renderHome(){
   if (SR.length) {
     const S = SR[0], it = S.item;
     const epT = S.ep.title ? ` „${escapeHtml(S.ep.title)}”` : "";
-    cards.push(`<div class="hm-card hm-ser" data-kind="series" data-id="${escapeHtml(it.id)}">
+    cards.push(`<div class="hm-card hm-ser hm-pg" style="--pg:${S.pct}%" data-kind="series" data-id="${escapeHtml(it.id)}">
       ${hmPoster(it.poster_path, it.title, "")}
       <div class="hm-in"><div class="hm-lbl">Serial</div><div class="hm-t">${escapeHtml(it.title)}</div>
       ${yearOf(it) ? `<div class="hm-s">${yearOf(it)}</div>` : ""}</div></div>`);
     for (const S of SR.slice(1)) {
       const it = S.item;
-      cards.push(`<div class="hm-card hm-ser hm-mini" data-kind="series" data-id="${escapeHtml(it.id)}">
+      cards.push(`<div class="hm-card hm-ser hm-mini hm-pg" style="--pg:${S.pct}%" data-kind="series" data-id="${escapeHtml(it.id)}">
         ${hmPoster(it.poster_path, "", "hm-po-s")}
         <div class="hm-in"><div class="hm-lbl">Serial</div><div class="hm-t">${escapeHtml(it.title)}</div>
         ${yearOf(it) ? `<div class="hm-s">${yearOf(it)}</div>` : ""}</div>
