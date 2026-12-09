@@ -2058,6 +2058,17 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
         }
       }
       const statusKey = LABEL_TO_STATUS[statusSelect.value] || STATUS_WATCHING;
+      // Serial nie może trafić do Zakończonych, gdy nie wszystkie odcinki są obejrzane.
+      if (type === TYPE_SERIES && statusKey === STATUS_WATCHED && (isNew || item.status !== STATUS_WATCHED)) {
+        let tot = 0, left = 0;
+        for (const s of seasons||[]) for (const e of s.episodes||[]) { tot++; if (!e.watched) left++; }
+        if (left > 0) {
+          await showAlert("Serial nie jest obejrzany",
+            `„${title}” ma jeszcze ${left} ${left === 1 ? "nieobejrzany odcinek" : (left % 10 >= 2 && left % 10 <= 4 && (left % 100 < 10 || left % 100 >= 20) ? "nieobejrzane odcinki" : "nieobejrzanych odcinków")} (obejrzane ${tot - left}/${tot}).\n\nNie można przenieść go do Zakończonych. Odhacz wszystkie odcinki albo wybierz inną listę.`,
+            "error");
+          return;
+        }
+      }
       const premiereDate = dateInput.value.trim();
       const excludeId = isNew ? null : item.id;
       const duplicate = findDuplicate(type, title, premiereDate, excludeId);
