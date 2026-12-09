@@ -411,6 +411,13 @@ function renderTable(type, status){
       const tr = document.createElement("tr");
       tr.dataset.id = item.id;
       if (selectedId[key] === item.id) tr.classList.add("selected");
+      // Oglądane seriale: postęp jako cień w tle wiersza.
+      if (type === TYPE_SERIES && status === STATUS_WATCHING) {
+        let tot = 0, w = 0;
+        for (const s of item.seasons||[]) for (const e of s.episodes||[]) { tot++; if (e.watched) w++; }
+        tr.classList.add("pg-row");
+        tr.style.setProperty("--pg", (tot ? Math.round(w / tot * 1000) / 10 : 0) + "%");
+      }
       for (const col of columns) {
         const td = document.createElement("td");
         td.className = `col-${col}`;
