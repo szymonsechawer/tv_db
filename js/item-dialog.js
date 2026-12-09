@@ -117,6 +117,8 @@ async function markNextEpisodeWatched(id, opts){
           item.status = STATUS_WATCHED;
           db.items.push(item);
         } else {
+          // Odhaczenie odcinka w serialu z Planowanych przenosi go do Oglądanych.
+          if (item.status === STATUS_PLANNED) item.status = STATUS_WATCHING;
           db.items.unshift(item);
         }
         setDirty(true);
@@ -2057,7 +2059,12 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
           budget = parseInt(budgetStr,10);
         }
       }
-      const statusKey = LABEL_TO_STATUS[statusSelect.value] || STATUS_WATCHING;
+      let statusKey = LABEL_TO_STATUS[statusSelect.value] || STATUS_WATCHING;
+      // Serial w Planowanych z odhaczonym odcinkiem trafia do Oglądanych.
+      if (type === TYPE_SERIES && statusKey === STATUS_PLANNED && (seasons||[]).some(s=>(s.episodes||[]).some(e=>e.watched))) {
+        statusKey = STATUS_WATCHING;
+        statusSelect.value = STATUS_LABELS[STATUS_WATCHING];
+      }
       // Serial nie może trafić do Zakończonych, gdy nie wszystkie odcinki są obejrzane.
       if (type === TYPE_SERIES && statusKey === STATUS_WATCHED && (isNew || item.status !== STATUS_WATCHED)) {
         let tot = 0, left = 0;
