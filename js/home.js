@@ -123,7 +123,7 @@ function renderHome(){
     const prog = K.reading
       ? `<div class="hm-bar"><i style="width:${pct}%"></i></div><div class="hm-row"><div class="hm-m">${pages ? `${cur} / ${pages} str. - ${pct}%` : `str. ${cur}`}</div><button type="button" class="hm-act" data-act="page">Aktualizuj stronę</button></div>`
       : `<div class="hm-m">Przeczytana${pages ? ` - ${pages} str.` : ""}</div>`;
-    cards.push(`<div class="hm-card hm-book" data-kind="book" data-id="${escapeHtml(b.id)}">
+    cards.push(`<div class="hm-card hm-book${K.reading && pages ? " hm-pg" : ""}" style="--pg:${pct}%" data-kind="book" data-id="${escapeHtml(b.id)}">
       <div class="hm-in"><div class="hm-lbl">Książka</div><div class="hm-t">${escapeHtml(b.title||"")}</div>
       ${authors ? `<div class="hm-s">${escapeHtml(authors)}</div>` : ""}${prog}</div></div>`);
   } else cards.push(`<div class="hm-card hm-book hm-empty"><div class="hm-in"><div class="hm-lbl">Książka</div><div class="hm-s">Brak czytanych książek.</div></div></div>`);
