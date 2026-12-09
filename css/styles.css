@@ -1555,3 +1555,4 @@ html[data-theme="jasny"] .st-t.st-avg b{color:#23863f;}
 }
 /* Oglądane: postęp serialu jako cień w tle wiersza */
 table.data tbody tr.pg-row td{background:linear-gradient(90deg, rgba(59,143,217,var(--pga,.09)) 0, rgba(59,143,217,var(--pga,.09)) var(--pg,0%), transparent var(--pg,0%)), var(--bg-entry);}
+.hm-card.hm-pg{background:linear-gradient(90deg, rgba(59,143,217,.09) 0, rgba(59,143,217,.09) var(--pg,0%), transparent var(--pg,0%)), var(--bg-entry);}
