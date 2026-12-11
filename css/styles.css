@@ -1558,3 +1558,4 @@ table.data tbody tr.pg-row td{background:linear-gradient(90deg, rgba(59,143,217,
 .hm-card.hm-pg{background:linear-gradient(90deg, rgba(59,143,217,.09) 0, rgba(59,143,217,.09) var(--pg,0%), transparent var(--pg,0%)), var(--bg-entry);}
 table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229,83,75,.09) 0, rgba(229,83,75,.09) var(--pg,0%), transparent var(--pg,0%)), var(--bg-entry);}
 .hm-card.hm-book.hm-pg{background:linear-gradient(90deg, rgba(229,83,75,.09) 0, rgba(229,83,75,.09) var(--pg,0%), transparent var(--pg,0%)), var(--bg-entry);}
+.st-nw{white-space:nowrap;}

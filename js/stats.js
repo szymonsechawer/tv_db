@@ -85,6 +85,7 @@ function renderPaneTiles(kind){
   const lines = (arr)=>arr.filter(Boolean).map(t=>`<span>${t}</span>`).join("");
   const week = computeWeekChartData(kind).days.reduce((a,d)=>a+d.count, 0);
   const weekRec = computeWeekRecord(kind);
+  const weekRecYear = computeWeekRecord.lastYear;
   const {months} = computeMonthChartData(kind);
   const yearTotal = months.reduce((a,m)=>a+m.count, 0);
   let best = -1; months.forEach((m,i)=>{ if (m.count > 0 && (best < 0 || m.count > months[best].count)) best = i; });
@@ -109,8 +110,8 @@ function renderPaneTiles(kind){
     fourth += tile("Średnio · 7 dni", computeRecentPerDay("episodes", 7)) + tile("Średnio · 30 dni", computeRecentPerDay("episodes", 30));
   }
   box.innerHTML = `
-    <div class="st-t ${cls}"><small>Ten tydzień</small><b>${fmtNum(week)}</b><div class="st-l">${lines([unit(week), weekRec > 0 ? `najwięcej w tygodniu (${fmtNum(weekRec)})` : ""])}</div></div>
-    <div class="st-t ${cls}"><small>Ten rok</small><b>${fmtNum(yearTotal)}</b><div class="st-l">${lines([unit(yearTotal), best >= 0 ? `najwięcej w ${MONTH_NAMES_LOC_PL[best]} (${fmtNum(months[best].count)})` : ""])}</div></div>
+    <div class="st-t ${cls}"><small>Ten tydzień</small><b>${fmtNum(week)}</b><div class="st-l">${lines([unit(week), weekRec > 0 ? `najwięcej w tygodniu <span class="st-nw">(${fmtNum(weekRec)}${weekRecYear ? ` · ${weekRecYear}` : ""})</span>` : ""])}</div></div>
+    <div class="st-t ${cls}"><small>Ten rok</small><b>${fmtNum(yearTotal)}</b><div class="st-l">${lines([unit(yearTotal), best >= 0 ? `najwięcej w ${MONTH_NAMES_LOC_PL[best]} <span class="st-nw">(${fmtNum(months[best].count)} · ${new Date().getFullYear()})</span>` : ""])}</div></div>
     <div class="st-t"><small>Średnia ocena</small><b>${r ? r.avg.toFixed(1).replace(".", ",") : "—"}</b><div class="st-l">${lines([r ? `z ${fmtNum(r.count)} ${r.count===1?"oceny":"ocen"}` : "brak ocen"])}</div></div>
     ${fourth}`;
   if (!isMov) { const wp = document.getElementById("stat-watch-progress"); if (wp) wp.innerHTML = watchingProgressTile(); }
@@ -359,8 +360,10 @@ function computeWeekRecord(kind){
     const k = d.getTime();
     weeks.set(k, (weeks.get(k)||0) + 1);
   }
-  let best = 0;
-  for (const v of weeks.values()) if (v > best) best = v;
+  let best = 0, bestKey = 0;
+  for (const [k, v] of weeks) if (v > best || (v === best && k > bestKey)) { best = v; bestKey = k; }
+  // rok rekordowego tygodnia (wg czwartku – tydzień na przełomie lat należy do roku, w którym ma więcej dni)
+  computeWeekRecord.lastYear = bestKey ? new Date(bestKey + 3*86400000).getFullYear() : null;
   return best;
 }
 
