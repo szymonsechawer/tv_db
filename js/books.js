@@ -917,7 +917,7 @@ function openViewDialog(id){
   function fitHero(){
     const poster = page1 && page1.querySelector(".vd-poster");
     if (!poster || !page1.clientHeight) return;
-    const wide = window.matchMedia("(min-width:700px)").matches;
+    const wide = false;
     const maxW = wide ? Math.min(page1.clientWidth * 0.5, 440) : Math.min(page1.clientWidth * 0.62, 260);
     let h = maxW * 1.5;
     const apply = ()=>{ poster.style.height = Math.floor(h) + "px"; poster.style.width = Math.floor(h / 1.5) + "px"; };
