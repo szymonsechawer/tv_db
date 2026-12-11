@@ -220,7 +220,7 @@ function applyNewInfoLayout(overlay, ctx){
     vdFitProgRow(page1);
     const poster = page1.querySelector(".vd-poster");
     if (!poster || !page1.clientHeight) return;
-    const wide = window.matchMedia("(min-width:700px)").matches;
+    const wide = false;
     poster.style.height = ""; poster.style.width = "";
     const title = page1.querySelector(".vd-title");
     if (title) title.style.fontSize = "";
