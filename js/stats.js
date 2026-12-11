@@ -92,6 +92,7 @@ function renderPaneTiles(kind){
   const r = computeAverageRating(isMov ? TYPE_MOVIE : TYPE_SERIES);
   const unit = (n)=> isMov ? polishPlural(n,"film","filmy","filmów") : polishPlural(n,"odcinek","odcinki","odcinków");
   const cls = isMov ? "st-mov" : "st-ser";
+  const cnt = (n)=> isMov ? polishPlural(n,"film","filmy","filmów") : "odc.";
   let fourth;
   if (isMov) {
     const durs = db.items.filter(i=>i.type===TYPE_MOVIE && i.status===STATUS_WATCHED && i.duration>0).map(i=>i.duration);
@@ -110,8 +111,8 @@ function renderPaneTiles(kind){
     fourth += tile("Średnio · 7 dni", computeRecentPerDay("episodes", 7)) + tile("Średnio · 30 dni", computeRecentPerDay("episodes", 30));
   }
   box.innerHTML = `
-    <div class="st-t ${cls}"><small>Ten tydzień</small><b>${fmtNum(week)}</b><div class="st-l">${lines([unit(week), weekRec > 0 ? `najwięcej w tygodniu <span class="st-nw">(${fmtNum(weekRec)}${weekRecYear ? ` · ${weekRecYear}` : ""})</span>` : ""])}</div></div>
-    <div class="st-t ${cls}"><small>Ten rok</small><b>${fmtNum(yearTotal)}</b><div class="st-l">${lines([unit(yearTotal), best >= 0 ? `najwięcej w ${MONTH_NAMES_LOC_PL[best]} <span class="st-nw">(${fmtNum(months[best].count)} · ${new Date().getFullYear()})</span>` : ""])}</div></div>
+    <div class="st-t ${cls}"><small>Ten tydzień</small><b>${fmtNum(week)}</b><div class="st-l">${lines([unit(week), weekRec > 0 ? (computeWeekRecord.lastWeek ? `najwięcej w <span class="st-nw">${computeWeekRecord.lastWeek} tyg. ${weekRecYear}</span> <span class="st-nw">- ${fmtNum(weekRec)} ${cnt(weekRec)}</span>` : `najwięcej w tygodniu - ${fmtNum(weekRec)} ${cnt(weekRec)}`) : ""])}</div></div>
+    <div class="st-t ${cls}"><small>Ten rok</small><b>${fmtNum(yearTotal)}</b><div class="st-l">${lines([unit(yearTotal), best >= 0 ? `najwięcej w <span class="st-nw">${MONTH_NAMES_LOC_PL[best].charAt(0).toUpperCase() + MONTH_NAMES_LOC_PL[best].slice(1)} ${new Date().getFullYear()}</span> <span class="st-nw">- ${fmtNum(months[best].count)} ${cnt(months[best].count)}</span>` : ""])}</div></div>
     <div class="st-t"><small>Średnia ocena</small><b>${r ? r.avg.toFixed(1).replace(".", ",") : "—"}</b><div class="st-l">${lines([r ? `z ${fmtNum(r.count)} ${r.count===1?"oceny":"ocen"}` : "brak ocen"])}</div></div>
     ${fourth}`;
   if (!isMov) { const wp = document.getElementById("stat-watch-progress"); if (wp) wp.innerHTML = watchingProgressTile(); }
@@ -364,6 +365,13 @@ function computeWeekRecord(kind){
   for (const [k, v] of weeks) if (v > best || (v === best && k > bestKey)) { best = v; bestKey = k; }
   // rok rekordowego tygodnia (wg czwartku – tydzień na przełomie lat należy do roku, w którym ma więcej dni)
   computeWeekRecord.lastYear = bestKey ? new Date(bestKey + 3*86400000).getFullYear() : null;
+  // numer tygodnia (ISO: tydzień z czwartkiem; 1. tydzień zawiera 4 stycznia)
+  if (bestKey) {
+    const th = new Date(bestKey + 3*86400000);
+    const jan4 = new Date(th.getFullYear(), 0, 4);
+    const w1 = new Date(jan4.getFullYear(), 0, 4 - ((jan4.getDay()+6)%7));
+    computeWeekRecord.lastWeek = 1 + Math.round((new Date(th.getFullYear(), th.getMonth(), th.getDate()) - w1) / (7*86400000) - 3/7);
+  } else computeWeekRecord.lastWeek = null;
   return best;
 }
 
