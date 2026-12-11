@@ -34,6 +34,7 @@ function computeStats(){
 }
 
 function updateStats(){
+  if (typeof updateStatsDateLabels === "function") updateStatsDateLabels();
   const s = computeStats();
   document.getElementById("stat-movies-count").textContent = s.moviesCount;
   document.getElementById("stat-series-total").textContent = s.seriesTotalCount;
@@ -1117,3 +1118,18 @@ function renderTodoTime(){
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
+
+// Daty przy wykresach „w tym tygodniu” / „w tym roku” (np. 7–13 grudnia 2026, 2026),
+// żeby po zmianie roku było wiadomo, którego okresu dotyczą.
+const ST_MONTHS_GEN = ["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"];
+function updateStatsDateLabels(){
+  const now = new Date();
+  const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+  let week;
+  if (mon.getMonth() === sun.getMonth()) week = `${mon.getDate()}–${sun.getDate()} ${ST_MONTHS_GEN[sun.getMonth()]} ${sun.getFullYear()}`;
+  else if (mon.getFullYear() === sun.getFullYear()) week = `${mon.getDate()} ${ST_MONTHS_GEN[mon.getMonth()]} – ${sun.getDate()} ${ST_MONTHS_GEN[sun.getMonth()]} ${sun.getFullYear()}`;
+  else week = `${mon.getDate()} ${ST_MONTHS_GEN[mon.getMonth()]} ${mon.getFullYear()} – ${sun.getDate()} ${ST_MONTHS_GEN[sun.getMonth()]} ${sun.getFullYear()}`;
+  document.querySelectorAll(".st-week-range").forEach(e=>{ e.textContent = week; });
+  document.querySelectorAll(".st-year").forEach(e=>{ e.textContent = "· " + now.getFullYear(); });
+}
