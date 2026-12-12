@@ -622,7 +622,7 @@ function lastBook(){
     return d;
   };
   const pick = (list)=>list.map(b=>({b, d: dayOf(b)})).sort((x,y)=>(y.d||"").localeCompare(x.d||""))[0] || null;
-  const r = pick(db.items.filter(b=>b.status===STATUS_READING)) || pick(db.items.filter(b=>b.status===STATUS_READ));
+  const r = pick(db.items.filter(b=>b.status===STATUS_READING));   // tylko czytane teraz
   return r ? {item: r.b, day: r.d, reading: r.b.status===STATUS_READING} : null;
 }
 
