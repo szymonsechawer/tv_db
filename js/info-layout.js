@@ -122,6 +122,7 @@ function applyNewInfoLayout(overlay, ctx){
       det += row("Sezony", esc(String(c.seasons.length)));
       det += row("Odcinki", esc(String(eps)));
     }
+    { const mr = normalizeRating(c.rating); if (mr) det += row("Moja ocena", esc(formatRating(mr).replace(".", ","))); }
     if (c.tmdb_rating > 0) det += row("Ocena TMDb", `${esc(formatTmdbRating(c.tmdb_rating))}${c.tmdb_votes > 0 ? ` <span class="vl-muted">· ${esc(fmtNum(c.tmdb_votes))} ${polishPlural(c.tmdb_votes, "głos", "głosy", "głosów")}</span>` : ""}`);
     const pc = c.production_countries||[], oc = c.origin_country||[];
     if (pc.length) det += row(pc.length > 1 ? "Kraje produkcji" : "Kraj produkcji", esc(pc.join(", ")));
