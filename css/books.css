@@ -156,3 +156,9 @@ html[data-theme="papier"] .bk-stats .st-bar{background:rgba(60,40,20,.1);}
 .bk-sel:active{filter:brightness(1.12);}
 .bk-sel-grid{display:grid !important;grid-template-columns:repeat(4,1fr);gap:8px;}
 .bk-sel-grid .sort-menu-item{padding-left:0;padding-right:0;text-align:center;justify-content:center;}
+/* Kopiuj ISBN */
+.bk-copy-wrap{display:inline-flex;align-items:center;gap:8px;}
+.bk-copy{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:rgba(127,127,127,.12);color:var(--text-muted);cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;}
+.bk-copy svg{width:16px;height:16px;}
+.bk-copy:active{filter:brightness(1.3);}
+.bk-copy.done{color:#4cc06e;border-color:#4cc06e;}

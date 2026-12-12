@@ -158,6 +158,26 @@ function showToast(text){
   toastTimer = setTimeout(()=>el.classList.remove("on"), 2200);
 }
 
+// Kopiowanie (np. ISBN) do schowka – ikonka obok wartości.
+async function copyText(t){
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch(e) {
+    try {
+      const ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length);
+      const ok = document.execCommand("copy"); ta.remove(); return ok;
+    } catch(e2) { return false; }
+  }
+}
+document.addEventListener("click", async (e)=>{
+  const b = e.target.closest && e.target.closest(".bk-copy");
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const ok = await copyText(b.dataset.copy || "");
+  b.classList.add("done"); setTimeout(()=>b.classList.remove("done"), 1200);
+  showToast(ok ? "Skopiowano ISBN" : "Nie udało się skopiować");
+});
+
 const LANG_NAMES = {pl:"polski", pol:"polski", en:"angielski", eng:"angielski", de:"niemiecki", fr:"francuski", es:"hiszpański",
   it:"włoski", ru:"rosyjski", uk:"ukraiński", cs:"czeski", ja:"japoński", sv:"szwedzki", nl:"niderlandzki", pt:"portugalski"};
 function langName(code){ return LANG_NAMES[String(code||"").toLowerCase()] || String(code||""); }
@@ -862,7 +882,7 @@ function openViewDialog(id){
     vlRow("Strony", pages ? String(pages) : ""),
     vlRow("Format", item.format && item.format !== "paper" ? escapeHtml(FORMATS[item.format]) : ""),
     vlRow("Język", escapeHtml(langName(item.language))),
-    vlRow("ISBN", escapeHtml(item.isbn)),
+    vlRow("ISBN", item.isbn ? `<span class="bk-copy-wrap"><span>${escapeHtml(item.isbn)}</span><button type="button" class="bk-copy" data-copy="${escapeHtml(item.isbn)}" aria-label="Kopiuj ISBN" title="Kopiuj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg></button></span>` : ""),
   ].join("");
   const mine = [
     vlRow("Lista", escapeHtml(STATUS_LABELS[st])),
