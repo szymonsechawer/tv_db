@@ -135,7 +135,7 @@ function openAddWizard(){
         ${bg ? `<div class="vd-bg" style="background-image:url('${bg}')"></div>` : ""}
         <div class="vd-top-in">
           <div class="vd-poster">${poster ? `<img src="${poster}" alt="Okładka">` : `<span></span>`}</div>
-          <div class="vd-info"><div class="vd-title"></div><div class="vd-meta"><span>${escapeHtml(year)}</span><span id="aw-fi"></span></div></div>
+          <div class="vd-info"><div class="vd-title"></div><div class="vd-meta"><span>${escapeHtml(year)}</span><span id="aw-fi"></span></div>${hit.vote_average > 0 && hit.vote_count > 0 ? `<div class="vd-rate"><span class="vd-tmdb">TMDb <b>${formatTmdbRating(hit.vote_average)}</b></span></div>` : ""}</div>
         </div></div></div></div>
       <div class="vd-page vd-page-rest aw-rest"><div class="vd-page-title">Informacje</div><div class="aw-vl"><div class="aw-note">Wczytywanie…</div></div></div>
       ${type === TYPE_SERIES ? `<div class="vd-page vd-page-rest aw-rest"><div class="vd-page-title">Sezony i odcinki</div><div class="aw-seasons"><div class="aw-note">Wczytywanie…</div></div></div>` : ""}</div>`;
@@ -215,6 +215,7 @@ function awInfoList(type, d, hit){
     const nets = (d.networks || []).map(n=>n.name).filter(Boolean);
     if (nets.length) det += awRow(nets.length > 1 ? "Stacje" : "Stacja", esc(nets.join(", ")));
   }
+  if (d.vote_average > 0 && d.vote_count > 0) det += awRow("Ocena TMDb", esc(`${formatTmdbRating(d.vote_average)} (${d.vote_count.toLocaleString("pl-PL")} ${polishPlural(d.vote_count, "głos", "głosy", "głosów")})`));
   let dn = null; try { dn = new Intl.DisplayNames(["pl"], {type:"region"}); } catch(e) {}
   const pc = (d.production_countries || []).map(c=>(dn && c.iso_3166_1 ? dn.of(c.iso_3166_1) : c.name)).filter(Boolean);
   if (pc.length) det += awRow(pc.length > 1 ? "Kraje produkcji" : "Kraj produkcji", esc(pc.join(", ")));
