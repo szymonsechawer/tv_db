@@ -162,3 +162,5 @@ html[data-theme="papier"] .bk-stats .st-bar{background:rgba(60,40,20,.1);}
 .bk-copy svg{width:16px;height:16px;}
 .bk-copy:active{filter:brightness(1.3);}
 .bk-copy.done{color:#4cc06e;border-color:#4cc06e;}
+.bk-copy{color:#fff;border-color:rgba(255,255,255,.35);}
+.bk-copy.done{color:#fff;border-color:#fff;background:rgba(255,255,255,.18);}
