@@ -276,7 +276,7 @@ function applyNewInfoLayout(overlay, ctx){
     const bg = c.poster_path ? tmdbPosterUrl(c.poster_path, "w185") : "";
 
     let progress = "";
-    let nextCode = "";
+    let nextCode = "", nextEpTitle = "";
     if (type === TYPE_SERIES) {
       const eps = (c.seasons||[]).flatMap(s=>s.episodes||[]);
       const total = eps.length, watched = eps.filter(e=>e.watched).length;
@@ -288,6 +288,12 @@ function applyNewInfoLayout(overlay, ctx){
       if (total) progress = `<div class="vd-prog"><div class="vd-prog-row"><b>Postęp ${watched}/${total}</b><span>${left.length ? `zostało ${left.length} odc.${leftMin ? ` · ok. ${vdFmtMinutes(leftMin)}` : ""}` : "wszystko obejrzane"}</span></div><div class="vd-bar"><i style="width:${pct}%"></i></div>${vdPaceTiles(c, left.length, preview)}</div>`;
       const p = formatProgress(c);
       if (p.next && p.next !== "✓") nextCode = p.next.replace(" ", "");
+      // tytuł odcinka, który zostanie odhaczony
+      const ns = [...(c.seasons||[])].sort((a,b)=>(a.number||0)-(b.number||0));
+      for (const s of ns) {
+        const e = [...(s.episodes||[])].sort((a,b)=>(a.number||0)-(b.number||0)).find(e=>!e.watched);
+        if (e) { nextEpTitle = (e.title || e.name || "").trim(); break; }
+      }
     }
     const actions = [];
     if (!readOnly && !preview) {
@@ -311,7 +317,8 @@ function applyNewInfoLayout(overlay, ctx){
         </div>
       </div>
       ${progress}
-      ${actions.length ? `<div class="vd-actions">${actions.join("")}</div>` : ""}`;
+      ${actions.length ? `<div class="vd-actions">${actions.join("")}</div>` : ""}
+      ${nextCode && nextEpTitle && !readOnly && !preview ? `<div class="vd-next-ep">${escapeHtml(nextEpTitle)}</div>` : ""}`;
     const img = hero.querySelector(".vd-poster img");
     if (img) {
       img.addEventListener("error", ()=>{ img.remove(); hero.querySelector(".vd-poster").innerHTML = `<span>${escapeHtml(c.title||"")}</span>`; });

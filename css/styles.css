@@ -1566,3 +1566,6 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 /* Menu wysuwa się przy lewej krawędzi kolumny aplikacji (na iPadzie) */
 #menu-drawer .menu-panel{left:max(0px, calc(50% - 260px));transition:transform .22s ease-out, visibility 0s linear .22s;visibility:hidden;}
 #menu-drawer.open .menu-panel{visibility:visible;transition:transform .22s ease-out, visibility 0s;}
+/* Okno informacji: tytuł odcinka do odhaczenia pod przyciskami */
+.vd-next-ep{margin:8px 2px 0;font-size:14px;color:var(--text-light);text-align:center;overflow-wrap:break-word;}
+.vd-next-ep span{color:var(--text-muted);font-weight:700;margin-right:4px;}
