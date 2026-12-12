@@ -866,7 +866,7 @@ function openViewDialog(id){
   ].join("");
   const mine = [
     vlRow("Lista", escapeHtml(STATUS_LABELS[st])),
-    vlRow("Ocena", normalizeRating(item.rating) ? `★ ${escapeHtml(formatRatingPl(item.rating))}` : ""),
+    vlRow("Ocena", normalizeRating(item.rating) ? escapeHtml(formatRatingPl(item.rating)) : ""),
     vlRow("Rozpoczęto", escapeHtml(item.started_date ? formatDateLong(item.started_date) : "")),
     vlRow("Przeczytano", escapeHtml(item.finished_date ? formatDateLong(item.finished_date) : "")),
     vlRow("Czytana razy", item.rereads ? String(item.rereads + 1) : ""),
