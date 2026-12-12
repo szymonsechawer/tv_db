@@ -32,7 +32,7 @@
     display:flex;flex-direction:column;
     height:100vh;
     height:100dvh;
-    max-width:440px;   /* na każdym urządzeniu układ jak na telefonie */
+    max-width:1100px;
     width:100%;
     margin:0 auto;
     background:var(--bg-dark);
@@ -44,7 +44,7 @@
   }
   /* Na szerszych ekranach (tablety w poziomie, desktop) apka nie ma się
      rozciągać na całą szerokość - dostaje wyraźną, wyśrodkowaną "kartę". */
-  @media (min-width:600px){
+  @media (min-width:100000px){
     body{
       display:flex;
       align-items:center;
@@ -1560,8 +1560,3 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 .hm-card.hm-book.hm-pg{background:linear-gradient(90deg, rgba(229,83,75,.09) 0, rgba(229,83,75,.09) var(--pg,0%), transparent var(--pg,0%)), var(--bg-entry);}
 .st-nw{white-space:nowrap;}
 
-/* Okna i menu w szerokości telefonu także na iPadzie/komputerze */
-.modal,.modal.wide{max-width:420px !important;}
-#menu-drawer .menu-panel,#menu-panel{max-width:340px;}
-#menu-drawer .menu-panel{left:max(0px, calc(50vw - 220px));transition:transform .22s ease-out, visibility 0s linear .22s;visibility:hidden;}
-#menu-drawer.open .menu-panel{visibility:visible;transition:transform .22s ease-out, visibility 0s;}
