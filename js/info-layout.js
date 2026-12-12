@@ -318,7 +318,7 @@ function applyNewInfoLayout(overlay, ctx){
       </div>
       ${progress}
       ${actions.length ? `<div class="vd-actions">${actions.join("")}</div>` : ""}
-      ${nextCode && nextEpTitle && !readOnly && !preview ? `<div class="vd-next-ep"><span>${escapeHtml(nextCode)}</span> ${escapeHtml(nextEpTitle)}</div>` : ""}`;
+      ${nextCode && nextEpTitle && !readOnly && !preview ? `<div class="vd-next-ep">${escapeHtml(nextEpTitle)}</div>` : ""}`;
     const img = hero.querySelector(".vd-poster img");
     if (img) {
       img.addEventListener("error", ()=>{ img.remove(); hero.querySelector(".vd-poster").innerHTML = `<span>${escapeHtml(c.title||"")}</span>`; });
