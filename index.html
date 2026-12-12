@@ -3,6 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script>
+// iPad i inne większe ekrany: ten sam układ co na telefonie, tylko powiększony.
+// Strona dostaje szerokość „telefonu” (ok. 430 pkt w pionie), a system skaluje ją na cały ekran.
+(function(){
+  var DEV = "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover";
+  function fit(){
+    var m = document.querySelector('meta[name="viewport"]'); if (!m) return;
+    var a = screen.width, b = screen.height;
+    var portrait = window.matchMedia ? window.matchMedia("(orientation: portrait)").matches : (b >= a);
+    var w = portrait ? Math.min(a, b) : Math.max(a, b), h = portrait ? Math.max(a, b) : Math.min(a, b);
+    if (Math.min(a, b) <= 500) { m.setAttribute("content", DEV); return; }      // telefon
+    var cssW = Math.max(430, Math.round(w * 760 / h));                         // wysokość jak na telefonie
+    m.setAttribute("content", "width=" + cssW + ", user-scalable=no, viewport-fit=cover");
+  }
+  fit();
+  window.addEventListener("orientationchange", function(){ setTimeout(fit, 50); });
+  window.addEventListener("resize", fit);
+})();
+</script>
 <title>tv_db</title>
 
 <!-- PWA: manifest + kolor motywu -->
@@ -19,9 +38,9 @@
 <!-- Wyłącz automatyczne wykrywanie numerów telefonów jako linków (Safari iOS) -->
 <meta name="format-detection" content="telephone=no">
 
-<link rel="stylesheet" href="css/styles.css?v=3.74">
-<link rel="stylesheet" href="css/books.css?v=3.74">
-<link rel="stylesheet" href="css/themes.css?v=3.74">
+<link rel="stylesheet" href="css/styles.css?v=3.75">
+<link rel="stylesheet" href="css/books.css?v=3.75">
+<link rel="stylesheet" href="css/themes.css?v=3.75">
 <script>try{var _t=localStorage.getItem("tv_db_theme");if(_t)document.documentElement.setAttribute("data-theme",_t);}catch(e){}</script>
 </head>
 <body>
@@ -317,30 +336,30 @@
 
 <!-- Moduły aplikacji - kolejność ładowania ma znaczenie: config/utils muszą być
      wczytane jako pierwsze, main.js jako ostatni (zawiera wywołania startowe). -->
-<script src="js/config.js?v=3.74"></script>
-<script src="js/utils.js?v=3.74"></script>
-<script src="js/storage.js?v=3.74"></script>
-<script src="js/tmdb.js?v=3.74"></script>
-<script src="js/dialogs.js?v=3.74"></script>
-<script src="js/tables.js?v=3.74"></script>
-<script src="js/item-dialog.js?v=3.74"></script>
-<script src="js/info-layout.js?v=3.74"></script>
-<script src="js/notes.js?v=3.74"></script>
-<script src="js/search.js?v=3.74"></script>
-<script src="js/add-wizard.js?v=3.74"></script>
-<script src="js/stats.js?v=3.74"></script>
-<script src="js/stats-extra.js?v=3.74"></script>
-<script src="js/flags.js?v=3.74"></script>
-<script src="js/movie-new.js?v=3.74"></script>
-<script src="js/themes.js?v=3.74"></script>
-<script src="js/reminder.js?v=3.74"></script>
-<script src="js/settings.js?v=3.74"></script>
-<script src="js/tabs.js?v=3.74"></script>
-<script src="js/books.js?v=3.74"></script>
-<script src="js/cards.js?v=3.74"></script>
-<script src="js/home.js?v=3.74"></script>
-<script src="js/main.js?v=3.74"></script>
-<script src="js/menu.js?v=3.74"></script>
+<script src="js/config.js?v=3.75"></script>
+<script src="js/utils.js?v=3.75"></script>
+<script src="js/storage.js?v=3.75"></script>
+<script src="js/tmdb.js?v=3.75"></script>
+<script src="js/dialogs.js?v=3.75"></script>
+<script src="js/tables.js?v=3.75"></script>
+<script src="js/item-dialog.js?v=3.75"></script>
+<script src="js/info-layout.js?v=3.75"></script>
+<script src="js/notes.js?v=3.75"></script>
+<script src="js/search.js?v=3.75"></script>
+<script src="js/add-wizard.js?v=3.75"></script>
+<script src="js/stats.js?v=3.75"></script>
+<script src="js/stats-extra.js?v=3.75"></script>
+<script src="js/flags.js?v=3.75"></script>
+<script src="js/movie-new.js?v=3.75"></script>
+<script src="js/themes.js?v=3.75"></script>
+<script src="js/reminder.js?v=3.75"></script>
+<script src="js/settings.js?v=3.75"></script>
+<script src="js/tabs.js?v=3.75"></script>
+<script src="js/books.js?v=3.75"></script>
+<script src="js/cards.js?v=3.75"></script>
+<script src="js/home.js?v=3.75"></script>
+<script src="js/main.js?v=3.75"></script>
+<script src="js/menu.js?v=3.75"></script>
 
 <script>
   // Rejestracja Service Workera - dzięki temu aplikacja otwiera się natychmiast
