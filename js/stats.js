@@ -88,7 +88,11 @@ function renderPaneTiles(kind){
   const weekRecYear = computeWeekRecord.lastYear;
   const {months} = computeMonthChartData(kind);
   const yearTotal = months.reduce((a,m)=>a+m.count, 0);
-  let best = -1; months.forEach((m,i)=>{ if (m.count > 0 && (best < 0 || m.count > months[best].count)) best = i; });
+  // rekord miesiąca z całej historii (rok zmienia się, gdy rekord padnie w innym roku)
+  const monthMap = new Map();
+  for (const e of collectWatchedEntries(kind)) { const d = new Date(e.ts); const k = d.getFullYear()*12 + d.getMonth(); monthMap.set(k, (monthMap.get(k)||0) + 1); }
+  let bestK = -1, bestV = 0;
+  for (const [k, v] of monthMap) if (v > bestV || (v === bestV && k > bestK)) { bestV = v; bestK = k; }
   const r = computeAverageRating(isMov ? TYPE_MOVIE : TYPE_SERIES);
   const unit = (n)=> isMov ? polishPlural(n,"film","filmy","filmów") : polishPlural(n,"odcinek","odcinki","odcinków");
   const cls = isMov ? "st-mov" : "st-ser";
@@ -110,8 +114,8 @@ function renderPaneTiles(kind){
     fourth += tile("Średnio · 7 dni", computeRecentPerDay("episodes", 7)) + tile("Średnio · 30 dni", computeRecentPerDay("episodes", 30));
   }
   box.innerHTML = `
-    <div class="st-t ${cls}"><small>Ten tydzień</small><b>${fmtNum(week)}</b><div class="st-l">${lines([unit(week), weekRec > 0 ? `najwięcej w tygodniu <span class="st-nw">(${fmtNum(weekRec)}${weekRecYear ? ` · ${weekRecYear}` : ""})</span>` : ""])}</div></div>
-    <div class="st-t ${cls}"><small>Ten rok</small><b>${fmtNum(yearTotal)}</b><div class="st-l">${lines([unit(yearTotal), best >= 0 ? `najwięcej w ${MONTH_NAMES_LOC_PL[best]} <span class="st-nw">(${fmtNum(months[best].count)} · ${new Date().getFullYear()})</span>` : ""])}</div></div>
+    <div class="st-t ${cls}"><small>Ten tydzień</small><b>${fmtNum(week)}</b><div class="st-l">${lines([unit(week), weekRec > 0 ? `<span class="st-nw">Najwięcej w tygodniu: ${fmtNum(weekRec)}</span>` : ""])}</div></div>
+    <div class="st-t ${cls}"><small>Ten rok</small><b>${fmtNum(yearTotal)}</b><div class="st-l">${lines([unit(yearTotal), bestK >= 0 ? `Najwięcej w <span class="st-nw">${MONTH_NAMES_LOC_PL[bestK % 12].charAt(0).toUpperCase() + MONTH_NAMES_LOC_PL[bestK % 12].slice(1)} ${Math.floor(bestK / 12)}: ${fmtNum(bestV)}</span>` : ""])}</div></div>
     <div class="st-t"><small>Średnia ocena</small><b>${r ? r.avg.toFixed(1).replace(".", ",") : "—"}</b><div class="st-l">${lines([r ? `z ${fmtNum(r.count)} ${r.count===1?"oceny":"ocen"}` : "brak ocen"])}</div></div>
     ${fourth}`;
   if (!isMov) { const wp = document.getElementById("stat-watch-progress"); if (wp) wp.innerHTML = watchingProgressTile(); }
