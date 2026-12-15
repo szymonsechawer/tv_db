@@ -905,6 +905,7 @@ function openViewDialog(id){
               <div class="vd-info">
                 <div class="vd-title"></div>
                 ${item.subtitle ? `<div class="vd-orig"></div>` : ""}
+                ${item.original_title && item.original_title.trim().toLowerCase() !== String(item.title||"").trim().toLowerCase() ? `<div class="vd-orig bk-origt"></div>` : ""}
                 <div class="vd-meta bk-authors"></div>
                 ${meta.length ? `<div class="vd-meta">${escapeHtml(meta.join(" · "))}</div>` : ""}
                 ${(item.genres||[]).length ? `<div class="vd-genres">${item.genres.slice(0,4).map(g=>`<span>${escapeHtml(g)}</span>`).join("")}</div>` : ""}
@@ -951,7 +952,8 @@ function openViewDialog(id){
   }
   if (typeof ResizeObserver !== "undefined" && page1) new ResizeObserver(()=>fitHero()).observe(page1);
   requestAnimationFrame(()=>requestAnimationFrame(fitHero));
-  const orig = overlay.querySelector(".vd-orig"); if (orig) orig.textContent = item.subtitle;
+  const orig = overlay.querySelector(".vd-orig:not(.bk-origt)"); if (orig) orig.textContent = item.subtitle;
+  const origT = overlay.querySelector(".bk-origt"); if (origT) origT.textContent = item.original_title;
   overlay.querySelector(".bk-authors").textContent = authorsText(item);
   const desc = overlay.querySelector(".vl-desc:not(.bk-review)"); if (desc) desc.textContent = item.description;
   const rv = overlay.querySelector(".bk-review"); if (rv) rv.textContent = item.review;
