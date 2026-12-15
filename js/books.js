@@ -627,6 +627,9 @@ function openViewMenu(){
 function renderAll(){
   for (const s of STATUS_ORDER) renderTable(s);
   renderStats();
+  // Statystyki Ogólne (kafelki Książki / Strony) też muszą się odświeżyć
+  // po dodaniu, usunięciu lub przeniesieniu książki.
+  if (typeof updateStats === "function") { try { updateStats(); } catch(e) { console.warn(e); } }
   if (typeof refreshMenuTitle === "function") refreshMenuTitle();
   updateFilterButton();
   if (typeof activeMain !== "undefined" && activeMain === "home" && typeof renderHome === "function") renderHome();
