@@ -872,7 +872,7 @@ function openViewDialog(id){
   else if (st === STATUS_PAUSED || st === STATUS_ABANDONED) acts = `<button type="button" class="vd-act" data-act="page">Aktualna strona</button><button type="button" class="vd-act primary" data-act="resume">▶ Wróć do czytania</button>`;
   else if (st === STATUS_READ) acts = `<button type="button" class="vd-act" data-act="rate">${normalizeRating(item.rating) ? "Zmień ocenę" : "Oceń"}</button><button type="button" class="vd-act" data-act="reread">↻ Czytam ponownie</button>`;
 
-  const meta = [String(item.published||"").slice(0,4), pages ? `${pages} str.` : "", item.format !== "paper" ? FORMATS[item.format] : ""].filter(Boolean);
+  const meta = [pages ? `${pages} str.` : ""].filter(Boolean);   // pod tytułem tylko liczba stron
   const info = [
     vlRow("Autor", escapeHtml(authorsText(item))),
     vlRow("Tytuł oryginału", escapeHtml(item.original_title)),
