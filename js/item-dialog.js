@@ -1794,6 +1794,7 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
       renderSeasonsList();
     }
 
+    var pendingFocusEp = null;
     function renderSeasonsList(){
       setTimeout(()=>{ try { updateMainRatingLock(); } catch(e){} }, 0);
       const list = overlay.querySelector("#seasons-list");
@@ -1802,13 +1803,18 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
       if (seasons.length===0) {
         const p = document.createElement("div");
         p.className = "muted";
-        p.textContent = "Brak sezonów. Kliknij „Pobierz”, aby pobrać sezony i odcinki z TMDb.";
+        p.textContent = "Brak sezonów. Kliknij „Pobierz”, aby pobrać sezony i odcinki z TMDb, albo „Dodaj sezon”, aby dodać je ręcznie.";
         list.appendChild(p);
         return;
       }
       const sorted = [...seasons].sort((a,b)=>(a.number||0)-(b.number||0));
       for (const season of sorted) {
         list.appendChild(buildSeasonBox(season));
+      }
+      if (pendingFocusEp) {
+        const t = list.querySelector(`.ep-title-input[data-k="${pendingFocusEp.season}:${pendingFocusEp.ep}"]`);
+        pendingFocusEp = null;
+        if (t) { t.scrollIntoView({block:"center"}); t.focus(); }
       }
     }
 
@@ -1829,6 +1835,7 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
         <div class="season-actions">
           <button class="btn small" data-act="check-all">Zaznacz cały</button>
           <button class="btn small" data-act="uncheck-all">Odznacz cały</button>
+          <button class="btn small" data-act="add-episode">+ Dodaj odcinek</button>
           ${canEdit ? '<button class="btn small danger" data-act="remove-season">Usuń sezon</button>' : ''}
         </div>
         <div class="episodes-list"></div>
@@ -1858,6 +1865,18 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
         for (const e of season.episodes) markEpisodeWatched(e, false);
         renderSeasonsList();
       });
+      box.querySelector('[data-act="add-episode"]').addEventListener("click", ()=>{
+        // Ręczne dodanie odcinka (np. specjalnego, którego nie ma w TMDb):
+        // kolejny numer, czas jak w pozostałych odcinkach sezonu.
+        if (!Array.isArray(season.episodes)) season.episodes = [];
+        const nums = season.episodes.map(e=>Number(e.number)||0);
+        const number = nums.length ? Math.max(...nums)+1 : 1;
+        const durs = season.episodes.map(e=>e.duration||0).filter(d=>d>0).sort((a,b)=>a-b);
+        const duration = durs.length ? durs[Math.floor(durs.length/2)] : 0;
+        season.episodes.push({number, watched:false, duration, title:"", manual:true});
+        pendingFocusEp = {season: season.number, ep: number};
+        renderSeasonsList();
+      });
       const removeBtn = box.querySelector('[data-act="remove-season"]');
       if (removeBtn) removeBtn.addEventListener("click", async ()=>{
         const ok = await showConfirm("Usuń sezon", `Czy na pewno usunąć Sezon ${season.number} wraz ze wszystkimi odcinkami?`);
@@ -1875,7 +1894,7 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
       row.className = "episode-row";
       if (canEdit) {
         row.innerHTML = `
-          <label><input type="checkbox" ${ep.watched?"checked":""}><span class="ep-num">${ep.number}.</span><input type="text" class="ep-title-input" value="${escapeHtml(ep.title||"")}" placeholder="Odcinek ${ep.number}"></label>
+          <label><input type="checkbox" ${ep.watched?"checked":""}><span class="ep-num">${ep.number}.</span><input type="text" class="ep-title-input" data-k="${season.number}:${ep.number}" value="${escapeHtml(ep.title||"")}" placeholder="Odcinek ${ep.number}"></label>
           <input type="number" min="0" value="${ep.duration||0}">
           <span class="muted">min</span>
           <button type="button" class="ep-delete-btn" title="Usuń odcinek">✕</button>
