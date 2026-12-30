@@ -385,6 +385,11 @@ async function refreshCurrentSeasonEpisodes(item, tid, details){
       const n = Number(te.episode_number);
       if (!n) continue;
       let ep = season.episodes.find(e=>Number(e.number)===n);
+      if (ep && (ep.special || ep.manual)) {
+        // Numer zajęty przez odcinek dodany ręcznie/specjalny - przesuń go na koniec.
+        ep.number = Math.max(...season.episodes.map(e=>Number(e.number)||0), ...tmdbEps.map(e=>Number(e.episode_number)||0)) + 1;
+        ep = null;
+      }
       if (!ep) {
         ep = {number: n, title: te.name || "", duration: te.runtime || 0, watched: false, air_date: te.air_date || ""};
         season.episodes.push(ep);
