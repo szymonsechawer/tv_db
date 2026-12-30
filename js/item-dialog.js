@@ -1077,6 +1077,7 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
           <div id="pane-seasons" style="display:none;">
             <button class="btn small" id="btn-fetch-seasons" type="button">Pobierz</button>
             <button class="btn small" id="btn-add-season" type="button" style="display:none;margin-left:6px;">Dodaj sezon</button>
+            <button class="btn small" id="btn-specials" type="button" style="margin-left:6px;">Odcinki specjalne</button>
             <div id="seasons-list" style="margin-top:10px;"></div>
           </div>` : ''}
         </div>
@@ -1958,6 +1959,40 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
         for (let i=1; i<=result.count; i++) episodes.push({number:i, watched:false, duration:0, title:""});
         seasons.push({number: result.number, episodes});
         renderSeasonsList();
+      });
+      overlay.querySelector("#btn-specials").addEventListener("click", async ()=>{
+        // Odcinki specjalne z TMDb (sezon 0 „Specials”) - wybrane dopisywane
+        // są na koniec wskazanego sezonu (domyślnie: sezonu emitowanego wtedy).
+        if (!seasons.length) { await showAlert("Brak sezonów", "Najpierw pobierz albo dodaj sezony serialu.", "error"); return; }
+        let id, list;
+        try {
+          setTmdbStatus("Pobieranie odcinków specjalnych z TMDb…");
+          id = await ensureTmdbId();
+          list = await tmdbSeasonEpisodes(id, 0);
+        } catch(err) { setTmdbStatus(err.message || String(err), true); return; }
+        list = (list||[]).filter(e=>e && e.episode_number);
+        if (!list.length) { setTmdbStatus("TMDb nie ma odcinków specjalnych dla tego serialu.", true); return; }
+        setTmdbStatus("");
+        const picked = await showSpecialsPicker(list, seasons);
+        if (!picked || !picked.length) return;
+        let added = 0;
+        for (const {te, seasonNumber} of picked) {
+          const season = seasons.find(s=>s.number===seasonNumber);
+          if (!season) continue;
+          if (!Array.isArray(season.episodes)) season.episodes = [];
+          const nums = season.episodes.map(e=>Number(e.number)||0);
+          const durs = season.episodes.map(e=>e.duration||0).filter(d=>d>0).sort((a,b)=>a-b);
+          season.episodes.push({
+            number: nums.length ? Math.max(...nums)+1 : 1,
+            title: te.name || `Odcinek specjalny ${te.episode_number}`,
+            duration: te.runtime || (durs.length ? durs[Math.floor(durs.length/2)] : 0),
+            watched: false, air_date: te.air_date || "",
+            special: true, special_id: te.id || `0:${te.episode_number}`
+          });
+          added++;
+        }
+        renderSeasonsList();
+        setTmdbStatus(`Dodano ${added} ${polishPlural(added, "odcinek specjalny", "odcinki specjalne", "odcinków specjalnych")}.`);
       });
       overlay.querySelector("#btn-fetch-seasons").addEventListener("click", async ()=>{
         try {

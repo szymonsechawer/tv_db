@@ -1569,3 +1569,18 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 /* Okno informacji: tytuł odcinka do odhaczenia pod przyciskami */
 .vd-next-ep{margin:8px 2px 0;font-size:14px;color:var(--text-light);text-align:center;overflow-wrap:break-word;}
 .vd-next-ep span{color:var(--text-muted);font-weight:700;margin-right:4px;}
+
+/* Odcinki specjalne – wybór */
+.sp-body{max-height:62vh;overflow-y:auto;overflow-x:hidden;}
+.sp-hint{font-size:13px;margin-bottom:10px;}
+.sp-list{display:flex;flex-direction:column;gap:8px;}
+.sp-row{border:1px solid var(--border, #3a3f45);border-radius:12px;padding:10px 12px;}
+.sp-row.sp-have{opacity:.55;}
+.sp-top{display:flex;align-items:flex-start;gap:10px;}
+.sp-top input{margin-top:3px;width:20px;height:20px;flex:none;}
+.sp-t{display:flex;flex-direction:column;min-width:0;}
+.sp-t b{font-weight:600;overflow-wrap:anywhere;}
+.sp-t small{opacity:.7;font-size:12px;margin-top:2px;}
+.sp-seasons{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0 30px;}
+.sp-s{border:1px solid var(--border, #3a3f45);background:transparent;color:inherit;border-radius:8px;padding:5px 10px;font-size:13px;}
+.sp-s.on{background:var(--accent, #3b8fd9);border-color:var(--accent, #3b8fd9);color:#fff;}

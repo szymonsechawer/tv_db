@@ -143,6 +143,67 @@ function showAddSeasonPrompt(suggestedNumber){
   });
 }
 
+// Wybór odcinków specjalnych (TMDb, sezon 0) i sezonu, do którego trafią.
+function specialDefaultSeason(te, seasons){
+  const sorted = [...seasons].sort((a,b)=>(a.number||0)-(b.number||0));
+  let best = sorted[sorted.length-1];
+  if (te.air_date) {
+    const withDate = sorted.filter(s=>s.air_date);
+    if (withDate.length) {
+      best = withDate[0];
+      for (const s of withDate) if (String(s.air_date) <= String(te.air_date)) best = s;
+    }
+  }
+  return best ? best.number : null;
+}
+function showSpecialsPicker(list, seasons){
+  return new Promise(resolve=>{
+    const have = new Set();
+    for (const s of seasons) for (const e of (s.episodes||[])) if (e.special_id) have.add(String(e.special_id));
+    const rows = list.map(te=>({te, sid: String(te.id || `0:${te.episode_number}`), season: specialDefaultSeason(te, seasons)}));
+    const nums = [...seasons].map(s=>s.number).sort((a,b)=>a-b);
+    const overlay = openOverlay(`
+      <div class="modal-header">Odcinki specjalne</div>
+      <div class="modal-body sp-body">
+        <div class="muted sp-hint">Zaznacz odcinki do dodania. Trafią na koniec wybranego sezonu.</div>
+        <div class="sp-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn secondary" id="sp-cancel">Anuluj</button>
+        <button class="btn" id="sp-ok">Dodaj</button>
+      </div>`);
+    const box = overlay.querySelector(".sp-list");
+    for (const r of rows) {
+      const already = have.has(r.sid);
+      const el = document.createElement("div");
+      el.className = "sp-row" + (already ? " sp-have" : "");
+      const date = r.te.air_date ? formatDateDMY(r.te.air_date) : "";
+      el.innerHTML = `<label class="sp-top"><input type="checkbox" ${already ? "disabled" : ""}><span class="sp-t"><b></b><small></small></span></label>
+        <div class="sp-seasons">${already ? `<span class="muted">Już dodany</span>` : nums.map(n=>`<button type="button" class="sp-s${n===r.season?" on":""}" data-n="${n}">S${n}</button>`).join("")}</div>`;
+      el.querySelector("b").textContent = r.te.name || `Odcinek specjalny ${r.te.episode_number}`;
+      el.querySelector("small").textContent = [date, r.te.runtime ? `${r.te.runtime} min` : ""].filter(Boolean).join(" · ");
+      const cb = el.querySelector("input");
+      r.cb = cb;
+      el.querySelectorAll(".sp-s").forEach(b=>b.addEventListener("click", ()=>{
+        r.season = Number(b.dataset.n);
+        el.querySelectorAll(".sp-s").forEach(x=>x.classList.toggle("on", x===b));
+        cb.checked = true;
+      }));
+      box.appendChild(el);
+    }
+    function finish(v){ closeOverlay(overlay); document.removeEventListener("keydown", onKey); resolve(v); }
+    function onKey(e){ if (!isTopOverlay(overlay)) return; if (e.key==="Escape") finish(null); }
+    overlay.querySelector("#sp-cancel").addEventListener("click", ()=>finish(null));
+    overlay.querySelector("#sp-ok").addEventListener("click", ()=>{
+      const picked = rows.filter(r=>r.cb.checked && r.season != null)
+        .sort((a,b)=>String(a.te.air_date||"").localeCompare(String(b.te.air_date||"")) || a.te.episode_number-b.te.episode_number)
+        .map(r=>({te:r.te, seasonNumber:r.season}));
+      finish(picked);
+    });
+    document.addEventListener("keydown", onKey);
+  });
+}
+
 function askAddType(){
   return new Promise(resolve=>{
     const overlay = openOverlay(`
