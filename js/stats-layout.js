@@ -198,11 +198,7 @@ function stLayoutPane(kind){
   if (sx) sx.style.display = "none";       // potrzebne karty już przeniesione, reszta to powtórki
   // Ta sama kolejność w każdej zakładce: kafelki → wykresy słupkowe → liczby → listy z paskami → reszta
   // „Do obejrzenia” (liczone w Ogólnych) – w Serialach nad wykresem odcinków
-  let todo = null;
-  if (kind === "series") {
-    pane.querySelectorAll(":scope > .st-todo").forEach(n=>n.remove());
-    todo = document.querySelector("#stat-tiles .st-todo");
-  }
+  const todo = null;   // „Do obejrzenia” zostaje w Ogólnych
   stPie(genres, kind, "gatunek");
   ctry.querySelectorAll(":scope > .st-segb").forEach(b=>stPie(b, kind, "kraj"));
   ctry.classList.add("st-pie-card"); if (genres) genres.classList.add("st-pie-card");
