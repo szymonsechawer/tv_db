@@ -91,6 +91,8 @@ const SX_IC = {
   fast:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   long:'<path d="M6 3h12M6 21h12M7 3c0 5 10 6 10 9s-10 4-10 9M17 3c0 5-10 6-10 9"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  bolt:'<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>',
   movies:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
 };
 function sxIc(k){ return `<span class="sx-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SX_IC[k]||""}</svg></span>`; }
@@ -294,7 +296,8 @@ function sxRecordsCard(entries){
   for (const e of entries) if (e.kind === "mov") { const k = dayKeyLocal(e.ts); const d = mday.get(k) || {n:0, ts:e.ts}; d.n++; mday.set(k, d); }
   let bm = null; for (const d of mday.values()) if (!bm || d.n > bm.n) bm = d;
   if (bm && bm.n > 1) rows.push(["movies", "Filmy jednego dnia", `${bm.n} ${polishPlural(bm.n, "film", "filmy", "filmów")}`, sxFmtDate(bm.ts)]);
-  if (!rows.length) return sxCard("Twoje rekordy", sxEmpty("Brak dat obejrzenia."));
+  if (!rows.length) return sxCard("Rekordy", sxEmpty("Brak dat obejrzenia."));
+  return sxCard("Rekordy", `<div class="sx-two st-recg">${rows.map(([ic, label, val, sub])=>`<div class="st-mini"><small>${escapeHtml(label)}</small><b>${escapeHtml(val)}</b><small>${escapeHtml(sub)}</small></div>`).join("")}</div>`);
   return sxCard("Twoje rekordy", rows.map(([ic, label, val, sub])=>`<div class="sx-rec">${sxIc(ic)}<div class="sx-rec-l">${escapeHtml(label)}<small>${escapeHtml(sub)}</small></div><b>${escapeHtml(val)}</b></div>`).join(""));
 }
 
@@ -310,12 +313,11 @@ function sxRenderGeneral(s){
   for (const e of entries) { const k = dayKeyLocal(e.ts); perDay.set(k, (perDay.get(k)||0) + 1); }
 
   const today = new Date(); today.setHours(0,0,0,0);
-  // Ulubiony dzień tygodnia
+  // Wykresy nawyków (chowane w „Więcej”)
+  let charts = "";
   const wd = [0,0,0,0,0,0,0];
   for (const e of entries) wd[(new Date(e.ts).getDay()+6)%7]++;
-  html += sxCard("Ulubiony dzień tygodnia", entries.length ? sxVBars(SX_WD.map((l,i)=>({label:l, value:wd[i]}))) : sxEmpty("Brak dat obejrzenia."));
-
-  // Seria dni
+  charts += sxCard("Ulubiony dzień tygodnia", entries.length ? sxVBars(SX_WD.map((l,i)=>({label:l, value:wd[i]}))) : sxEmpty("Brak dat obejrzenia."));
   const keys = [...perDay.keys()].sort();
   let best = 0, bestEnd = null, run = 0, prev = null;
   for (const k of keys) {
@@ -329,16 +331,28 @@ function sxRenderGeneral(s){
   if (!perDay.has(dayKeyLocal(probe.getTime()))) probe.setDate(probe.getDate()-1);
   while (perDay.has(dayKeyLocal(probe.getTime()))) { cur++; probe.setDate(probe.getDate()-1); }
   const dni = (n)=>`${n} ${n===1 ? "dzień" : "dni"}`;
-  html += sxCard("Seria dni", entries.length
+  charts += sxCard("Seria dni", entries.length
     ? `<div class="sx-two"><div class="sx-mini"><b>${dni(cur)}</b><small>obecna seria oglądania</small></div><div class="sx-mini"><b>${dni(best)}</b><small>najdłuższa seria${bestEnd ? `<br>(${SX_MONTHS[bestEnd.getMonth()]} ${bestEnd.getFullYear()})` : ""}</small></div></div>`
     : sxEmpty("Brak dat obejrzenia."));
-
   const detailed = sxEntriesDetailed();
-  html += sxDaypartCard(detailed);
-  html += sxMonthCard(detailed);
-  html += sxYearCompareCard(detailed);
-  html += sxRecordsCard(detailed);
+  charts += sxDaypartCard(detailed);
 
+  // Twoje nawyki: 3 krótkie fakty
+  if (entries.length) {
+    const WD_FULL = ["Poniedziałek","Wtorek","Środa","Czwartek","Piątek","Sobota","Niedziela"];
+    const hours = new Array(24).fill(0);
+    for (const e of detailed) hours[new Date(e.ts).getHours()]++;
+    const peak = hours.indexOf(Math.max(...hours));
+    const part = peak >= 6 && peak < 12 ? "rano" : peak >= 12 && peak < 18 ? "po południu" : peak >= 18 ? "wieczorem" : "w nocy";
+    const partIc = peak >= 6 && peak < 12 ? "morning" : peak >= 12 && peak < 18 ? "day" : peak >= 18 ? "evening" : "night";
+    const fact = (ic, val, lbl)=>`<div class="st-fact">${sxIc(ic)}<b>${val}</b><small>${lbl}</small></div>`;
+    html += sxCard("Twoje nawyki", `<div class="st-facts">${fact("cal", WD_FULL[wd.indexOf(Math.max(...wd))], "ulubiony dzień")}${fact(partIc, `ok. ${peak}:00`, `najczęściej ${part}`)}${fact("bolt", dni(best), "najdłuższa seria")}</div>`);
+  }
+  // Porównanie: miesiąc / rok w jednej karcie z przełącznikiem
+  const body = (h)=>h.replace(/^<div class="sx-card"><h3>([^<]*)<\/h3>/, '<div class="st-sub">$1</div>').replace(/<\/div>$/, "");
+  html += `<div class="sx-card st-card"><h3>Porównanie</h3>${stSegHtml("cmp", ["Miesiąc","Rok"])}<div class="st-segb" data-seg="cmp" data-i="0">${body(sxMonthCard(detailed))}</div><div class="st-segb" data-seg="cmp" data-i="1">${body(sxYearCompareCard(detailed))}</div></div>`;
+  html += sxRecordsCard(detailed);
+  html += `<div class="st-src" data-grp="habits" hidden>${charts}</div>`;
   el.innerHTML = html;
 }
 
