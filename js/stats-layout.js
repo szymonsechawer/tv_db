@@ -187,20 +187,23 @@ function stLayoutPane(kind){
     const recs = fin ? fin.querySelector(".sx-recs") : null;
     const stale = recs ? stCardEl("Bez ruchu ponad 2 miesiące", "") : null;
     if (stale) { stale.appendChild(recs); const f = fin.querySelector(".sx-foot"); if (f) stale.appendChild(f); }
-    itemNodes = [nums, decCard, stale];
+    itemNodes = {dec: decCard, nums, stale};
   } else {
-    itemNodes = [stSegCardEl("dec-movies", "Filmy", [{label:"Dekady", nodes:[byT("Filmy wg dekady premiery")]}, {label:"Długość", nodes:[byT("Długość filmów")]}])];
+    // „W liczbach” dla filmów = rekordy długości
+    visible.forEach(c=>{ const h = c.querySelector("h3"); if (h) h.textContent = "W liczbach"; });
+    itemNodes = {dec: stSegCardEl("dec-movies", "Filmy", [{label:"Dekady", nodes:[byT("Filmy wg dekady premiery")]}, {label:"Długość", nodes:[byT("Długość filmów")]}]), nums: visible[0] || null, stale: null};
   }
   const prog = document.getElementById("stat-watch-progress");
   if (prog) prog.style.display = "none";   // powtarza kafelek „postęp”
   if (sx) sx.style.display = "none";       // potrzebne karty już przeniesione, reszta to powtórki
-  const more = stBuildMore(pane, [
-    {id:`${kind}-rate`, title:"Oceny i wiek", sub:"rozkład ocen · grupy wiekowe", nodes:[rateCard]},
-    {id:`${kind}-items`, title: kind === "series" ? "Seriale" : "Filmy",
-      sub: kind === "series" ? "w liczbach · dekady · sezony · bez ruchu" : "dekady premiery · długość filmów", nodes: itemNodes},
-    {id:`${kind}-people`, title:"Ludzie", sub: kind === "series" ? "twórcy · obsada · wytwórnie" : "reżyserzy · obsada · wytwórnie", nodes:[peopleCard]},
-  ]);
-  pane.append(tiles, chart, ...visible, genres, ctry, more);
+  // Ta sama kolejność w każdej zakładce: kafelki → wykresy słupkowe → liczby → listy z paskami → reszta
+  const order = [tiles, chart, rateCard, itemNodes.dec, itemNodes.nums, genres, ctry, peopleCard, itemNodes.stale].filter(Boolean);
+  const old = pane.querySelector(":scope > .st-more"); if (old) old.remove();
+  // karty tworzone przy każdym odświeżeniu – usuń te z poprzedniego razu
+  const gen = [rateCard, itemNodes.dec, itemNodes.nums, peopleCard, itemNodes.stale].filter(Boolean);
+  pane.querySelectorAll(":scope > .st-gen").forEach(n=>{ if (!gen.includes(n)) n.remove(); });
+  gen.forEach(n=>n.classList.add("st-gen"));
+  pane.append(...order);
   stApplySegs(pane);
 }
 

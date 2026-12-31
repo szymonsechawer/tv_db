@@ -1448,13 +1448,15 @@ function renderStatsGeneral(){
     </div>
     <div class="stats-section st-card"><h3>Czytanie</h3>${typeof stSegHtml === "function" ? stSegHtml("chart-books", ["Tydzień","Rok"]) : ""}
       <div class="st-segb" data-seg="chart-books" data-i="0">${barChart(week)}<div class="st-rec">Strony w tym tygodniu: <b>${fmtNum(weekSum)}</b> ${polishPlural(weekSum,"strona","strony","stron")}</div></div>
-      <div class="st-segb" data-seg="chart-books" data-i="1">${barChart(months, true)}<div class="st-rec">Przeczytane książki · ostatnie 12 miesięcy · średnio <b>${perDay < 10 ? perDay.toFixed(1).replace(".",",") : fmtNum(perDay)}</b> str. dziennie${avgDays ? ` · książka w ${avgDays.toFixed(0)} ${polishPlural(Math.round(avgDays),"dzień","dni","dni")}` : ""}</div></div>
+      <div class="st-segb" data-seg="chart-books" data-i="1">${barChart(months, true)}<div class="st-rec">Przeczytane książki · ostatnie 12 miesięcy · średnio <b>${perDay < 10 ? perDay.toFixed(1).replace(".",",") : fmtNum(perDay)}</b> str. dziennie</div></div>
     </div>
     ${weekSum === 0 && !byDay.size ? `<div class="st-note">Wykres stron wypełnia się, gdy aktualizujesz aktualną stronę w czytanych książkach.</div>` : ""}
-    <div class="st-tiles st-tiles4 st-more-tiles">
-      ${t4(fmtNum(events.length), "przeczytanych łącznie")}
-      ${t4(fmtNum(planned.length), `do przeczytania${plannedPages ? ` · ${fmtNum(plannedPages)} str.` : ""}`)}
-    </div>`;
+    <div class="sx-card"><h3>W liczbach</h3><div class="sx-two">
+      <div class="sx-mini"><b>${fmtNum(events.length)}</b><small>${polishPlural(events.length,"przeczytana","przeczytane","przeczytanych")} łącznie</small></div>
+      <div class="sx-mini"><b>${fmtNum(planned.length)}</b><small>do przeczytania${plannedPages ? `<br>${fmtNum(plannedPages)} stron` : ""}</small></div>
+      <div class="sx-mini"><b>${avgPages ? fmtNum(avgPages) : "—"}</b><small>stron średnio na książkę</small></div>
+      <div class="sx-mini"><b>${avgDays ? `${avgDays.toFixed(0)} ${polishPlural(Math.round(avgDays),"dzień","dni","dni")}` : "—"}</b><small>średni czas czytania książki</small></div>
+    </div></div>`;
   if (typeof stApplySegs === "function") stApplySegs(el);
   const sg = el.querySelector("#st-set-goal");
   if (sg) sg.addEventListener("click", ()=>setGoalDialog(y));
