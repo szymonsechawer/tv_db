@@ -1,11 +1,11 @@
 // ============================================================
 // recommended.js — zakładka "Polecane" w Filmach i Serialach:
-// 10 tytułów z TMDb "Trending" w tym tygodniu.
+// Do 50 tytułów z TMDb "Trending" w tym tygodniu (kolejność jak w TMDb).
 // Pokazuje tylko tytuły, których nie ma nigdzie w bazie.
 // ============================================================
 const REC_CACHE_PREFIX = "tv_db_rectr_";
 const REC_MAX_AGE_DAYS = 1;
-const REC_SHOW = 10;
+const REC_SHOW = 50;
 const recBusy = {};
 
 function recNorm(t){ return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, ""); }
@@ -28,7 +28,7 @@ function recLoad(type, mode){
   try { return JSON.parse(localStorage.getItem(recCacheKey(type, mode)) || "null"); } catch(e){ return null; }
 }
 function recSave(type, mode, list){
-  const slim = list.slice(0, 60).map(r=>({id:r.id, title:r.title, name:r.name, original_title:r.original_title, original_name:r.original_name,
+  const slim = list.slice(0, 80).map(r=>({id:r.id, title:r.title, name:r.name, original_title:r.original_title, original_name:r.original_name,
     poster_path:r.poster_path, release_date:r.release_date, first_air_date:r.first_air_date, vote_average:r.vote_average, vote_count:r.vote_count,
     overview:r.overview, genre_ids:r.genre_ids, original_language:r.original_language, because:r.because}));
   try { localStorage.setItem(recCacheKey(type, mode), JSON.stringify({date: todayISODate(), list: slim})); } catch(e){}
@@ -42,7 +42,7 @@ function recStale(c){
 async function recFetchTop(type){
   const path = "/trending/" + (type === TYPE_MOVIE ? "movie" : "tv") + "/week";
   const own = recOwned(type), out = [];
-  for (let page = 1; page <= 3 && out.length < 40; page++) {
+  for (let page = 1; page <= 6 && out.length < 70; page++) {
     const data = await tmdbFetch(path, {page});
     const res = (data && data.results) || [];
     for (const r of res) if (!recIsOwned(type, r, own)) out.push(r);
