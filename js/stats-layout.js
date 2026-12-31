@@ -197,7 +197,16 @@ function stLayoutPane(kind){
   if (prog) prog.style.display = "none";   // powtarza kafelek „postęp”
   if (sx) sx.style.display = "none";       // potrzebne karty już przeniesione, reszta to powtórki
   // Ta sama kolejność w każdej zakładce: kafelki → wykresy słupkowe → liczby → listy z paskami → reszta
-  const order = [tiles, chart, rateCard, itemNodes.dec, itemNodes.nums, genres, ctry, peopleCard, itemNodes.stale].filter(Boolean);
+  // „Do obejrzenia” (liczone w Ogólnych) – w Serialach nad wykresem odcinków
+  let todo = null;
+  if (kind === "series") {
+    pane.querySelectorAll(":scope > .st-todo").forEach(n=>n.remove());
+    todo = document.querySelector("#stat-tiles .st-todo");
+  }
+  stPie(genres, kind, "gatunek");
+  ctry.querySelectorAll(":scope > .st-segb").forEach(b=>stPie(b, kind, "kraj"));
+  ctry.classList.add("st-pie-card"); if (genres) genres.classList.add("st-pie-card");
+  const order = [tiles, todo, chart, rateCard, itemNodes.dec, itemNodes.nums, genres, ctry, peopleCard, itemNodes.stale].filter(Boolean);
   const old = pane.querySelector(":scope > .st-more"); if (old) old.remove();
   // karty tworzone przy każdym odświeżeniu – usuń te z poprzedniego razu
   const gen = [rateCard, itemNodes.dec, itemNodes.nums, peopleCard, itemNodes.stale].filter(Boolean);
@@ -227,4 +236,44 @@ function stLayoutAll(){
   stLayoutGeneral();
   stLayoutPane("series");
   stLayoutPane("movies");
+}
+
+// ---- Wykres kołowy (gatunki, kraje): top 5 + „Inne”; lista pozioma po „wszystkie ›” ----
+const ST_PIE_COLORS = {
+  series: ["#e0a43c","#3b8fd9","#6fb2ec","#2a6aa8","#a9d0f2"],
+  movies: ["#e0a43c","#4cc06e","#85d99c","#2f8a4c","#bfe9c9"],
+};
+function stPie(host, kind, what){
+  if (!host) return;
+  host.querySelectorAll(":scope > .st-pie").forEach(n=>n.remove());
+  const rows = [...host.querySelectorAll(".genre-stats-list > .genre-stat-row")];
+  if (!rows.length) return;
+  const all = rows.map(r=>({name:(r.querySelector(".genre-stat-name")?.textContent || "").trim(), pct: parseFloat(String(r.querySelector(".genre-stat-pct")?.textContent || "0").replace(",", ".").replace(/[^\d.]/g,"")) || 0}));
+  const top = all.slice(0, 5);
+  const sum = top.reduce((a,x)=>a + x.pct, 0);
+  const rest = Math.max(0, 100 - sum);
+  const parts = top.map((x,i)=>({...x, c: ST_PIE_COLORS[kind][i]}));
+  if (rest >= 0.5 && all.length > 5) parts.push({name:"Inne", pct: rest, c:"rgba(127,127,127,.45)"});
+  const total = parts.reduce((a,x)=>a + x.pct, 0) || 1;
+  // liczba wszystkich pozycji (z przycisku „Pokaż wszystkie (N)” albo z listy)
+  const more = host.querySelector(".person-more");
+  const m = more ? more.textContent.match(/\(([\d\s\u00a0]+)\)/) : null;
+  const n = m ? Number(m[1].replace(/\D/g,"")) : all.length;
+  const word = what === "kraj" ? polishPlural(n, "kraj", "kraje", "krajów") : polishPlural(n, "gatunek", "gatunki", "gatunków");
+  let off = 25;   // start na górze
+  const R = 15.915;
+  const segs = parts.map(x=>{
+    const len = x.pct / total * 100;
+    const seg = `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${x.c}" stroke-width="6.5" stroke-dasharray="${Math.max(0, len - 0.6).toFixed(2)} ${(100 - Math.max(0, len - 0.6)).toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}"/>`;
+    off -= len;
+    return seg;
+  }).join("");
+  const fmtP = (v)=> v < 1 ? v.toFixed(1).replace(".", ",") : String(Math.round(v));
+  const el = document.createElement("div");
+  el.className = "st-pie";
+  el.innerHTML = `<svg viewBox="0 0 42 42" class="st-pie-svg"><circle cx="21" cy="21" r="${R}" fill="none" stroke="rgba(127,127,127,.18)" stroke-width="6.5"/>${segs}
+      <text x="21" y="20.5" text-anchor="middle" class="st-pie-n">${fmtNum(n)}</text><text x="21" y="26" text-anchor="middle" class="st-pie-w">${word}</text></svg>
+    <div class="st-pie-leg">${parts.map(x=>`<div><i style="background:${x.c}"></i><span>${escapeHtml(x.name)}</span><b>${fmtP(x.pct)}%</b></div>`).join("")}</div>`;
+  const anchor = host.querySelector(":scope > .stats-section") || host.querySelector(":scope > .genre-stats-list");
+  if (anchor) host.insertBefore(el, anchor); else host.appendChild(el);
 }

@@ -213,7 +213,7 @@ function renderGeneralTiles(s){
         c.done || c.unknown ? "" : `Zaległe ${fmtNum(c.backlog)} odc. nadgonisz za ${fmtNum(c.days)} ${plDays(c.days)}`])}</div>
       ${t.estimated ? `<div class="st-note">Dla ${fmtNum(t.estimated)} pozycji bez czasu trwania przyjęto średni czas.</div>` : ""}</div></div>`;
   const more = box.querySelector("[data-todo-more]");
-  if (more) more.addEventListener("click", ()=>{ const d = box.querySelector(".st-todo-d"); d.hidden = !d.hidden; more.textContent = d.hidden ? "szczegóły ›" : "zwiń ‹"; });
+  if (more) more.addEventListener("click", ()=>{ const d = more.closest(".st-todo").querySelector(".st-todo-d"); d.hidden = !d.hidden; more.textContent = d.hidden ? "szczegóły ›" : "zwiń ‹"; });
 }
 
 // Zbiera wpisy {ts, duration} obejrzenia filmów albo odcinków (ts = timestamp
