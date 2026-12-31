@@ -81,7 +81,7 @@ function renderDiaryTab(){
     const n = l.length ? dzDayGroups(l).length : 0;
     const hasE = l.some(x=>x.kind === "ep"), hasM = l.some(x=>x.kind === "mov");
     const today = isCur && d === now.getDate();
-    cells += `<button type="button" class="dz-d${n ? " on" : ""}${n && n === max ? " mx" : ""}${today ? " today" : ""}" ${n ? `data-d="${d}"` : "disabled"}>
+    cells += `<button type="button" class="dz-d${n ? " on" : ""}${today ? " today" : ""}" ${n ? `data-d="${d}"` : "disabled"}>
       <span class="dz-n">${d}</span>${n ? `<span class="dz-dots">${hasE ? '<i class="e"></i>' : ""}${hasM ? '<i class="m"></i>' : ""}</span>` : ""}</button>`;
   }
   const eps = month.filter(x=>x.kind === "ep").length, movs = month.filter(x=>x.kind === "mov").length;
