@@ -81,8 +81,8 @@ function renderDiaryTab(){
     const n = l.length ? dzDayGroups(l).length : 0;
     const hasE = l.some(x=>x.kind === "ep"), hasM = l.some(x=>x.kind === "mov");
     const today = isCur && d === now.getDate();
-    cells += `<button type="button" class="dz-d${n ? " on" : ""}${n && n === max ? " mx" : ""}${today ? " today" : ""}" ${n ? `data-d="${d}"` : "disabled"}>
-      <span class="dz-n">${d}</span>${n ? `<span class="dz-dots">${hasE ? '<i class="e"></i>' : ""}${hasM ? '<i class="m"></i>' : ""}</span><b>${n}</b>` : ""}</button>`;
+    cells += `<button type="button" class="dz-d${n ? " on" : ""}${today ? " today" : ""}" ${n ? `data-d="${d}"` : "disabled"}>
+      <span class="dz-n">${d}</span>${n ? `<span class="dz-dots">${hasE ? '<i class="e"></i>' : ""}${hasM ? '<i class="m"></i>' : ""}</span>` : ""}</button>`;
   }
   const eps = month.filter(x=>x.kind === "ep").length, movs = month.filter(x=>x.kind === "mov").length;
   const mins = month.reduce((a,x)=>a + x.min, 0);
@@ -98,7 +98,7 @@ function renderDiaryTab(){
     <div class="dz-card">
       <div class="dz-wd"><span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>So</span><span>Nd</span></div>
       <div class="dz-cal">${cells}</div>
-      <div class="dz-leg"><span><i class="e"></i>odcinki</span><span><i class="m"></i>filmy</span><span class="dz-leg-r">liczba = ile tytułów</span></div>
+      <div class="dz-leg"><span><i class="e"></i>odcinki</span><span><i class="m"></i>filmy</span></div>
     </div>
     <div class="dz-card">
       <div class="dz-h">${DZ_MONTHS[dzMonth]} ${dzYear} w skrócie</div>
