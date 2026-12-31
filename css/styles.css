@@ -1584,3 +1584,8 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 .sp-seasons{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0 30px;}
 .sp-s{border:1px solid var(--border, #3a3f45);background:transparent;color:inherit;border-radius:8px;padding:5px 10px;font-size:13px;}
 .sp-s.on{background:var(--accent, #3b8fd9);border-color:var(--accent, #3b8fd9);color:#fff;}
+
+/* Okno informacji: strona Komentarze */
+.vd-page-comments{display:flex;flex-direction:column;}
+.vd-comment{flex:1;min-height:220px;width:100%;box-sizing:border-box;resize:none;background:var(--bg-entry);color:var(--text-light);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font:inherit;font-size:16px;line-height:1.45;margin-bottom:6px;}
+.vd-comment:focus{outline:none;border-color:#3b8fd9;}
