@@ -214,7 +214,8 @@ function sxYearCard(entries, year){
     const tot = m.ep + m.mov;
     const hh = tot ? Math.max(4, Math.round(tot/max*64)) : 2;
     const fut = isCur && i > now.getMonth();
-    return `<div class="yr-c${fut ? " fut" : ""}">${i===best && tot ? `<b>${Math.round(tot/60)} h</b>` : `<b></b>`}<div class="yr-st" style="height:${hh}px">${tot ? `<i class="yr-m" style="flex:${m.mov}"></i><i class="yr-e" style="flex:${m.ep}"></i>` : ""}</div><small${isCur && i===now.getMonth() ? ' class="on"' : ""}>${lbl[i]}</small></div>`;
+    const hrs = tot ? (Math.round(tot/60) || "<1") : "";
+    return `<div class="yr-c${fut ? " fut" : ""}"><b class="${i===best && tot ? "mx" : ""}">${hrs}</b><div class="yr-st" style="height:${hh}px">${tot ? `<i class="yr-m" style="flex:${m.mov}"></i><i class="yr-e" style="flex:${m.ep}"></i>` : ""}</div><small${isCur && i===now.getMonth() ? ' class="on"' : ""}>${lbl[i]}</small></div>`;
   }).join("");
   const stat = (cls, val, label)=>`<div class="yr-s"><b class="${cls}">${val}</b><small>${label}</small></div>`;
   const body = `<div class="yr-top">
@@ -224,7 +225,7 @@ function sxYearCard(entries, year){
       ${stat("c-all", `${sxNum(Math.round(a.min/60))} h`, "łącznie")}
     </div>
     ${a.min ? `<div class="yr-bars">${bars}</div>
-    <div class="yr-leg"><span><i class="yr-e"></i>Seriale ${sxNum(Math.round(a.epMin/60))} h</span><span><i class="yr-m"></i>Filmy ${sxNum(Math.round(a.movMin/60))} h</span><span class="yr-best">Najwięcej: ${SX_MONTHS[best]}</span></div>` : ""}`;
+    <div class="yr-leg"><span><i class="yr-e"></i>Seriale ${sxNum(Math.round(a.epMin/60))} h</span><span><i class="yr-m"></i>Filmy ${sxNum(Math.round(a.movMin/60))} h</span><span class="yr-best">Najwięcej: ${SX_MONTHS[best]} (${sxNum(Math.round((ms[best].ep+ms[best].mov)/60))} h)</span></div>` : ""}`;
   return `<div class="sx-card yr-card${isCur ? "" : " yr-past"}"><h3>${y} w skrócie</h3>${body}</div>`;
 }
 // Lata, w których cokolwiek obejrzano/przeczytano (od najnowszego)
