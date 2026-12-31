@@ -225,7 +225,10 @@ function achDefs(M){
   return out;
 }
 
-function computeAchievements(){ return achDefs(achMetrics()); }
+// Na razie tylko liczba i czas filmów oraz seriali
+const ACH_KEEP = /^(movies|eps|sdone|sstart|seasons|days|hser|hmov)-/;
+const ACH_SHOW_CATS = ["count","time"];
+function computeAchievements(){ return achDefs(achMetrics()).filter(a=>ACH_KEEP.test(a.id)); }
 
 function achTile(a){
   const pct = Math.min(100, Math.round(a.have / a.need * 100));
@@ -243,6 +246,7 @@ function renderAchievementsTab(){
   const list = computeAchievements();
   const done = list.filter(a=>a.done).length;
   const opts = [{k:"all", l:"Wszystkie"}, {k:"next", l:"Najbliższe do zdobycia"}, {k:"done", l:"Zdobyte"}, ...ACH_CATS.map(([k,l])=>({k, l}))]
+    .filter(o=>!ACH_CATS.some(([k])=>k===o.k) || ACH_SHOW_CATS.includes(o.k))
     .map(o=>{ const sub = o.k==="all"||o.k==="next" ? list : o.k==="done" ? list.filter(a=>a.done) : list.filter(a=>a.cat===o.k); return {...o, n: sub.filter(a=>a.done).length, t: sub.length}; });
   const cur = opts.find(o=>o.k===activeAchCat) || opts[0];
   let body = "";
@@ -282,7 +286,7 @@ function renderAchievementsTab(){
 }
 
 // ---- Nowe osiągnięcie: okienko ----
-const ACH_VERSION = 3;
+const ACH_VERSION = 4;
 let _achT = null;
 function checkNewAchievements(){
   clearTimeout(_achT);
