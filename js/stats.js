@@ -108,8 +108,8 @@ function renderPaneTiles(kind){
     const avgD = durs.length ? Math.round(durs.reduce((a,b)=>a+b,0)/durs.length) : 0;
     tiles = t4(fmtNum(yearTotal), `${polishPlural(yearTotal,"film","filmy","filmów")} w tym roku`)
       + (()=>{ const w = computeRecentPerDay("movies", 30); return t4(fmtNum(w.count), `${polishPlural(w.count,"film","filmy","filmów")} miesięcznie · z ostatnich 30 dni`); })()
-      + t4(r ? r.avg.toFixed(1).replace(".", ",") : "—", "średnia ocena")
-      + t4(avgD ? escapeHtml(fmtSpanShort(avgD)) : "—", "średni czas filmu");
+      + t4(avgD ? escapeHtml(fmtSpanShort(avgD)) : "—", "średni czas filmu")
+      + t4(r ? r.avg.toFixed(1).replace(".", ",") : "—", "średnia ocena");
   } else {
     let pw = 0, pt = 0;
     for (const it of db.items) if (it.type === TYPE_SERIES && it.status === STATUS_WATCHING) for (const se of it.seasons||[]) for (const e of se.episodes||[]) { if (e.watched) { pw++; pt++; } else if (!isEpisodeUnaired(e)) pt++; }
