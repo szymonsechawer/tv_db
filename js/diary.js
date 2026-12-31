@@ -8,6 +8,7 @@ const DZ_MONTHS = ["Styczeń","Luty","Marzec","Kwiecień","Maj","Czerwiec","Lipi
 const DZ_MONTHS_GEN = ["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"];
 const DZ_WD = ["niedziela","poniedziałek","wtorek","środa","czwartek","piątek","sobota"];
 let dzYear = new Date().getFullYear(), dzMonth = new Date().getMonth();
+let dzAnim = 0;   // kierunek animacji po przesunięciu palcem (1 = następny, -1 = poprzedni)
 
 // Wszystkie obejrzenia z datą: {ts, kind:"ep"|"mov", item, code, min}
 function dzEntries(){
@@ -107,7 +108,20 @@ function renderDiaryTab(){
     </div>
     ${!all.length ? `<div class="fl-note">Dziennik wypełnia się z dat obejrzenia – odhaczaj odcinki i filmy, a pojawią się tutaj.</div>` : ""}`;
 
-  const go = (dm)=>{ const t = ym(dzYear, dzMonth) + dm; dzYear = Math.floor(t/12); dzMonth = t % 12; renderDiaryTab(); };
+  const go = (dm)=>{ const t = ym(dzYear, dzMonth) + dm; dzYear = Math.floor(t/12); dzMonth = t % 12; dzAnim = dm; renderDiaryTab(); };
+  // przesuwanie kalendarza palcem: w lewo → następny miesiąc, w prawo → poprzedni
+  const cal = box.querySelector(".dz-card");
+  if (dzAnim) { cal.classList.add(dzAnim > 0 ? "dz-in-r" : "dz-in-l"); dzAnim = 0; }
+  let sx = null, sy = null;
+  cal.addEventListener("touchstart", (e)=>{ const t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, {passive:true});
+  cal.addEventListener("touchend", (e)=>{
+    if (sx == null) return;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    sx = null;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+    if (dx < 0 && canNext) go(1);
+    else if (dx > 0 && canPrev) go(-1);
+  }, {passive:true});
   box.querySelector("#dz-prev").addEventListener("click", ()=>go(-1));
   box.querySelector("#dz-next").addEventListener("click", ()=>go(1));
   const tb = box.querySelector("#dz-today");
