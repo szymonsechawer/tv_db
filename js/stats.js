@@ -115,8 +115,12 @@ function renderPaneTiles(kind){
     for (const it of db.items) if (it.type === TYPE_SERIES && it.status === STATUS_WATCHING) for (const se of it.seasons||[]) for (const e of se.episodes||[]) { if (e.watched) { pw++; pt++; } else if (!isEpisodeUnaired(e)) pt++; }
     tiles = t4(fmtNum(yearTotal), `${polishPlural(yearTotal,"odcinek","odcinki","odcinków")} w tym roku`)
       + (()=>{ const w = computeRecentPerDay("episodes", 7); return t4(w.count ? comma(w.perDay) : "0", "odcinka dziennie · średnia z 7 dni"); })()
+      + t4(fmtNum(week), `${polishPlural(week,"odcinek","odcinki","odcinków")} w tym tygodniu`)
       + t4(r ? r.avg.toFixed(1).replace(".", ",") : "—", "średnia ocena")
-      + t4(pt ? `${Math.round(pw/pt*100)}%` : "—", "postęp w Oglądanych");
+      // postęp w Oglądanych – długi kafelek pod czterema
+      + `<div class="st-t st-w ${cls} st-pgw"><div class="st-pgw-r"><small>Postęp w Oglądanych</small><b>${pt ? Math.round(pw/pt*100) : 0}%</b></div>
+          <div class="st-bar"><span class="st-bs" style="width:${pt ? (pw/pt*100).toFixed(1) : 0}%"></span></div>
+          <div class="st-pgw-s">${fmtNum(pw)} z ${fmtNum(pt)} ${polishPlural(pt,"odcinka","odcinków","odcinków")} · zostało ${fmtNum(pt-pw)}</div></div>`;
   }
   box.innerHTML = tiles;
   // linijka z rekordami pod wykresem (tydzień / rok)
