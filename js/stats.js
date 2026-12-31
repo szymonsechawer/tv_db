@@ -608,10 +608,8 @@ let activeSummaryKind = "episodes";
 function renderSummaryTab(dir){
   const box = document.getElementById("summary-content");
   if (!box) return;
-  box.innerHTML = activeSummaryKind === "books" ? buildBookYearsHtml() : buildYearRecordsHtml(activeSummaryKind);
-  document.querySelectorAll("#subtabs-summary .tab-btn").forEach(b=>b.classList.toggle("active", b.dataset.sumTab === activeSummaryKind));
-  box.classList.remove("swipe-in-l","swipe-in-r");
-  if (dir) { void box.offsetWidth; box.classList.add(dir > 0 ? "swipe-in-l" : "swipe-in-r"); }
+  // Podsumowanie: po jednej karcie „RRRR w skrócie” na każdy rok
+  box.innerHTML = buildYearSummariesHtml();
 }
 document.querySelectorAll("#subtabs-summary .tab-btn").forEach(b=>b.addEventListener("click", ()=>{
   const k = b.dataset.sumTab; if (k === activeSummaryKind) return;
@@ -621,7 +619,7 @@ document.querySelectorAll("#subtabs-summary .tab-btn").forEach(b=>b.addEventList
 }));
 (function(){
   const area = document.getElementById("subcontent-summary");
-  if (!area) return;
+  if (!area || !document.getElementById("subtabs-summary")) return;
   let x0 = 0, y0 = 0, t0 = 0;
   area.addEventListener("touchstart", e=>{ if (e.touches.length !== 1) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, {passive:true});
   area.addEventListener("touchend", e=>{

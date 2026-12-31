@@ -1614,3 +1614,7 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 .yr-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0;}
 .yr-best{margin-left:auto;color:#e0a43c;}
 #sx-year:empty{display:none;}
+
+/* Podsumowanie: karty lat */
+.yr-list{padding:4px 0 16px;}
+.yr-card.yr-past{background:var(--bg-entry);}
