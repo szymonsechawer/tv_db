@@ -95,7 +95,7 @@ function renderDiaryTab(){
       <button type="button" class="dz-title" id="dz-pick">${DZ_MONTHS[dzMonth]} ${dzYear} <span>⌄</span></button>
       <button type="button" class="dz-arrow" id="dz-next" ${canNext ? "" : "disabled"} aria-label="Następny miesiąc">›</button>
     </div>
-    ${isCur ? "" : `<button type="button" class="dz-today" id="dz-today">↩ Wróć do dziś</button>`}
+    ${isCur ? "" : `<button type="button" class="dz-today" id="dz-today">Wróć do dziś</button>`}
     <div class="dz-card">
       <div class="dz-wd"><span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>So</span><span>Nd</span></div>
       <div class="dz-cal">${cells}</div>
