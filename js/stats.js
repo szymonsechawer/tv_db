@@ -28,7 +28,8 @@ function computeStats(){
 
   return {
     moviesCount: moviesWatched.length,
-    seriesCount: seriesWatched.length,
+    // serial oglądany ponownie (był już raz zakończony) nadal liczy się jako zakończony
+    seriesCount: seriesWatched.length + items.filter(i=>i.type===TYPE_SERIES && i.status!==STATUS_WATCHED && (i.watch_history||[]).length).length,
     seriesWatchingCount: seriesWatching.length,
     seriesTotalCount: seriesWatched.length + seriesWatching.length,
     seriesPausedCount: seriesPaused.length,
