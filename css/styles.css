@@ -1837,3 +1837,7 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 .dz-pm button.on{background:#3b8fd9;border-color:#3b8fd9;}
 .dz-pm button.on small{color:#fff;}
 .dz-pm button:disabled{opacity:.25;}
+/* Dziennik: tytuły w oknie dnia w ramkach jak rekordy na listach */
+.dz-day{display:flex;flex-direction:column;gap:6px;}
+.dz-row{border:1px solid var(--border) !important;border-radius:8px;background:var(--bg-entry);padding:9px 11px;}
+.dz-row:first-child{border-top:1px solid var(--border) !important;}
