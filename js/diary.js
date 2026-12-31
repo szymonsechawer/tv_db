@@ -1,0 +1,150 @@
+// ============================================================
+// diary.js — Dziennik: kalendarz miesiąca z tym, co obejrzałeś
+// danego dnia. Stuknięcie w dzień → okno z listą (bez okładek),
+// stuknięcie w tytuł → standardowe okno informacji.
+// ============================================================
+
+const DZ_MONTHS = ["Styczeń","Luty","Marzec","Kwiecień","Maj","Czerwiec","Lipiec","Sierpień","Wrzesień","Październik","Listopad","Grudzień"];
+const DZ_MONTHS_GEN = ["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"];
+const DZ_WD = ["niedziela","poniedziałek","wtorek","środa","czwartek","piątek","sobota"];
+let dzYear = new Date().getFullYear(), dzMonth = new Date().getMonth();
+
+// Wszystkie obejrzenia z datą: {ts, kind:"ep"|"mov", item, code, min}
+function dzEntries(){
+  const out = [];
+  for (const it of db.items) {
+    if (it.type === TYPE_SERIES) {
+      for (const se of it.seasons||[]) for (const e of se.episodes||[]) {
+        if (e.watched && e.watchedAt) out.push({ts: e.watchedAt, kind: "ep", item: it, s: se.number, e: e.number, min: e.duration > 0 ? e.duration : 45});
+      }
+      for (const h of it.watch_history||[]) for (const x of h.eps||[]) if (x[0]) out.push({ts: x[0], kind: "ep", item: it, s: null, e: null, min: x[1] > 0 ? x[1] : 45});
+    } else if (it.type === TYPE_MOVIE && it.status === STATUS_WATCHED) {
+      let ts = it.watchedAt || null;
+      if (it.finished_date && (!ts || dayKeyLocal(ts) !== it.finished_date)) ts = finishedDateTimestamp(it.finished_date);
+      const min = it.duration > 0 ? it.duration : 110;
+      if (ts) out.push({ts, kind: "mov", item: it, min});
+      for (const r of it.rewatches||[]) out.push({ts: r, kind: "mov", item: it, min});
+    }
+  }
+  return out;
+}
+function dzFmt(min){ const h = Math.floor(min/60), m = Math.round(min%60); return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`; }
+
+// Grupy dnia: jeden wiersz na tytuł
+function dzDayGroups(list){
+  const map = new Map();
+  for (const x of list) {
+    const k = x.item.id + ":" + x.kind;
+    if (!map.has(k)) map.set(k, {item: x.item, kind: x.kind, eps: [], n: 0, min: 0, first: x.ts});
+    const g = map.get(k);
+    g.n++; g.min += x.min; if (x.s != null) g.eps.push([x.s, x.e]); g.first = Math.min(g.first, x.ts);
+  }
+  return [...map.values()].sort((a,b)=>a.first - b.first);
+}
+function dzSub(g){
+  if (g.kind === "mov") return `Film${g.item.premiere_date ? ` · ${String(g.item.premiere_date).slice(0,4)}` : ""}${g.n > 1 ? ` · ${g.n}×` : ""}`;
+  const eps = g.eps.sort((a,b)=>a[0]-b[0] || a[1]-b[1]);
+  const odc = `${g.n} ${polishPlural(g.n, "odc.", "odc.", "odc.")}`;
+  if (!eps.length) return odc;
+  const a = eps[0], b = eps[eps.length-1];
+  const code = (x)=>`S${x[0]} E${x[1]}`;
+  if (g.n === 1) return code(a);
+  return a[0] === b[0] ? `${code(a)} – E${b[1]} · ${odc}` : `${code(a)} – ${code(b)} · ${odc}`;
+}
+
+function renderDiaryTab(){
+  const box = document.getElementById("diary-content");
+  if (!box) return;
+  const all = dzEntries();
+  const now = new Date();
+  const curY = now.getFullYear(), curM = now.getMonth();
+  const minTs = all.length ? Math.min(...all.map(x=>x.ts)) : now.getTime();
+  const minD = new Date(minTs);
+  const ym = (y,m)=>y*12+m;
+  if (ym(dzYear,dzMonth) > ym(curY,curM)) { dzYear = curY; dzMonth = curM; }
+  if (ym(dzYear,dzMonth) < ym(minD.getFullYear(), minD.getMonth())) { dzYear = minD.getFullYear(); dzMonth = minD.getMonth(); }
+  const canPrev = ym(dzYear,dzMonth) > ym(minD.getFullYear(), minD.getMonth());
+  const canNext = ym(dzYear,dzMonth) < ym(curY,curM);
+  const isCur = dzYear === curY && dzMonth === curM;
+
+  const month = all.filter(x=>{ const d = new Date(x.ts); return d.getFullYear() === dzYear && d.getMonth() === dzMonth; });
+  const byDay = {};
+  for (const x of month) (byDay[new Date(x.ts).getDate()] ||= []).push(x);
+  const counts = Object.values(byDay).map(l=>dzDayGroups(l).length);
+  const max = counts.length ? Math.max(...counts) : 0;
+  const daysIn = new Date(dzYear, dzMonth+1, 0).getDate();
+  const first = (new Date(dzYear, dzMonth, 1).getDay() + 6) % 7;
+  let cells = "";
+  for (let i = 0; i < first; i++) cells += `<div></div>`;
+  for (let d = 1; d <= daysIn; d++) {
+    const l = byDay[d] || [];
+    const n = l.length ? dzDayGroups(l).length : 0;
+    const hasE = l.some(x=>x.kind === "ep"), hasM = l.some(x=>x.kind === "mov");
+    const today = isCur && d === now.getDate();
+    cells += `<button type="button" class="dz-d${n ? " on" : ""}${n && n === max ? " mx" : ""}${today ? " today" : ""}" ${n ? `data-d="${d}"` : "disabled"}>
+      <span class="dz-n">${d}</span>${n ? `<span class="dz-dots">${hasE ? '<i class="e"></i>' : ""}${hasM ? '<i class="m"></i>' : ""}</span><b>${n}</b>` : ""}</button>`;
+  }
+  const eps = month.filter(x=>x.kind === "ep").length, movs = month.filter(x=>x.kind === "mov").length;
+  const mins = month.reduce((a,x)=>a + x.min, 0);
+  const bestDay = Object.keys(byDay).sort((a,b)=>dzDayGroups(byDay[b]).length - dzDayGroups(byDay[a]).length)[0];
+
+  box.innerHTML = `
+    <div class="dz-nav">
+      <button type="button" class="dz-arrow" id="dz-prev" ${canPrev ? "" : "disabled"} aria-label="Poprzedni miesiąc">‹</button>
+      <button type="button" class="dz-title" id="dz-pick">${DZ_MONTHS[dzMonth]} ${dzYear} <span>⌄</span></button>
+      <button type="button" class="dz-arrow" id="dz-next" ${canNext ? "" : "disabled"} aria-label="Następny miesiąc">›</button>
+    </div>
+    ${isCur ? "" : `<button type="button" class="dz-today" id="dz-today">↩ Wróć do dziś</button>`}
+    <div class="dz-card">
+      <div class="dz-wd"><span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>So</span><span>Nd</span></div>
+      <div class="dz-cal">${cells}</div>
+      <div class="dz-leg"><span><i class="e"></i>odcinki</span><span><i class="m"></i>filmy</span><span class="dz-leg-r">liczba = ile tytułów</span></div>
+    </div>
+    <div class="dz-card">
+      <div class="dz-h">${DZ_MONTHS[dzMonth]} w skrócie</div>
+      <div class="dz-sum"><div><b class="e">${fmtNum(eps)}</b><small>${polishPlural(eps,"odcinek","odcinki","odcinków")}</small></div><div><b class="m">${fmtNum(movs)}</b><small>${polishPlural(movs,"film","filmy","filmów")}</small></div><div><b>${fmtNum(Math.round(mins/60))} h</b><small>łącznie</small></div></div>
+      <div class="dz-foot">${counts.length ? `${counts.length} ${polishPlural(counts.length,"dzień","dni","dni")} z oglądaniem · najwięcej ${bestDay} ${DZ_MONTHS_GEN[dzMonth]}` : "W tym miesiącu nic nie obejrzałeś."}</div>
+    </div>
+    ${!all.length ? `<div class="fl-note">Dziennik wypełnia się z dat obejrzenia – odhaczaj odcinki i filmy, a pojawią się tutaj.</div>` : ""}`;
+
+  const go = (dm)=>{ const t = ym(dzYear, dzMonth) + dm; dzYear = Math.floor(t/12); dzMonth = t % 12; renderDiaryTab(); };
+  box.querySelector("#dz-prev").addEventListener("click", ()=>go(-1));
+  box.querySelector("#dz-next").addEventListener("click", ()=>go(1));
+  const tb = box.querySelector("#dz-today");
+  if (tb) tb.addEventListener("click", ()=>{ dzYear = curY; dzMonth = curM; renderDiaryTab(); });
+  box.querySelector("#dz-pick").addEventListener("click", ()=>dzPickMonth(all));
+  box.querySelectorAll(".dz-d[data-d]").forEach(b=>b.addEventListener("click", ()=>dzOpenDay(+b.dataset.d, byDay[+b.dataset.d])));
+}
+
+// Okno dnia: lista bez okładek; tytuł → okno informacji
+function dzOpenDay(d, list){
+  const groups = dzDayGroups(list);
+  const mins = list.reduce((a,x)=>a + x.min, 0);
+  const wd = DZ_WD[new Date(dzYear, dzMonth, d).getDay()];
+  const ov = openOverlay(`<div class="modal-header dz-mh"><span>${d} ${DZ_MONTHS_GEN[dzMonth]} · ${wd}</span><small>${dzFmt(mins)}</small></div>
+    <div class="modal-body dz-day">${groups.map(g=>`<button type="button" class="dz-row" data-id="${escapeHtml(g.item.id)}"><span class="dz-dot ${g.kind === "mov" ? "m" : "e"}"></span><span class="t"><b>${escapeHtml(g.item.title)}</b><small>${escapeHtml(dzSub(g))}</small></span><em>${dzFmt(g.min)}</em></button>`).join("")}</div>
+    <div class="modal-footer"><button class="btn" id="dz-close">Zamknij</button></div>`);
+  const close = ()=>closeOverlay(ov);
+  ov.querySelector("#dz-close").addEventListener("click", close);
+  ov.addEventListener("click", (e)=>{ if (e.target === ov) close(); });
+  ov.querySelectorAll(".dz-row").forEach(r=>r.addEventListener("click", ()=>{ close(); setTimeout(()=>openViewDialog(r.dataset.id), 120); }));
+}
+
+// Szybki wybór miesiąca i roku (z liczbą obejrzeń)
+function dzPickMonth(all){
+  const cnt = {};
+  for (const x of all) { const d = new Date(x.ts); const k = d.getFullYear()*12 + d.getMonth(); cnt[k] = (cnt[k]||0) + 1; }
+  const now = new Date();
+  const keys = Object.keys(cnt).map(Number);
+  keys.push(now.getFullYear()*12 + now.getMonth());
+  const lo = Math.min(...keys), hi = Math.max(...keys);
+  const years = [];
+  for (let y = Math.floor(hi/12); y >= Math.floor(lo/12); y--) years.push(y);
+  const ov = openOverlay(`<div class="modal-header">Wybierz miesiąc</div>
+    <div class="modal-body dz-pick">${years.map(y=>`<div class="dz-py">${y}</div><div class="dz-pm">${DZ_MONTHS.map((m,i)=>{ const k = y*12+i; const ok = k >= lo && k <= hi; return `<button type="button" class="${y===dzYear && i===dzMonth ? "on" : ""}" data-k="${k}" ${ok ? "" : "disabled"}><span>${m.slice(0,3)}</span><small>${cnt[k] || (ok ? "–" : "")}</small></button>`; }).join("")}</div>`).join("")}</div>
+    <div class="modal-footer"><button class="btn secondary" id="dz-pc">Anuluj</button></div>`);
+  const close = ()=>closeOverlay(ov);
+  ov.querySelector("#dz-pc").addEventListener("click", close);
+  ov.addEventListener("click", (e)=>{ if (e.target === ov) close(); });
+  ov.querySelectorAll(".dz-pm button[data-k]").forEach(b=>b.addEventListener("click", ()=>{ const k = +b.dataset.k; dzYear = Math.floor(k/12); dzMonth = k % 12; close(); renderDiaryTab(); }));
+}
