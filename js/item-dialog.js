@@ -54,7 +54,7 @@ function computeLp(type, status, itemId){
 // znaleźć po tytule/dacie premiery (i od razu zapisuje na obiekcie).
 async function ensureItemTmdbId(cur){
   if (cur.tmdb_id) return cur.tmdb_id;
-  const hit = await tmdbSearch(cur.type, cur.title, cur.premiere_date);
+  const hit = cur.no_tmdb ? null : await tmdbSearch(cur.type, cur.title, cur.premiere_date);
   if (hit) { cur.tmdb_id = hit.id; return hit.id; }
   return null;
 }
@@ -71,7 +71,7 @@ async function markNextEpisodeWatched(id, opts){
           try {
             let tid = item.tmdb_id;
             if (!tid) {
-              const hit = await tmdbSearch(TYPE_SERIES, item.title, item.premiere_date);
+              const hit = item.no_tmdb ? null : await tmdbSearch(TYPE_SERIES, item.title, item.premiere_date);
               if (hit) { tid = hit.id; item.tmdb_id = tid; }
             }
             if (tid) {
@@ -315,7 +315,7 @@ function openViewDialog(idOrItem, opts){
       try {
         let tid = cur.tmdb_id;
         if (!tid) {
-          const hit = await tmdbSearch(cur.type, cur.title, cur.premiere_date);
+          const hit = cur.no_tmdb ? null : await tmdbSearch(cur.type, cur.title, cur.premiere_date);
           if (hit) { tid = hit.id; cur.tmdb_id = tid; }
         }
         if (!tid) return;
@@ -437,7 +437,7 @@ function openViewDialog(idOrItem, opts){
       try {
         let tid = cur.tmdb_id;
         if (!tid) {
-          const hit = await tmdbSearch(cur.type, cur.title, cur.premiere_date);
+          const hit = cur.no_tmdb ? null : await tmdbSearch(cur.type, cur.title, cur.premiere_date);
           if (hit) { tid = hit.id; cur.tmdb_id = tid; }
         }
         if (!tid) return;
@@ -475,7 +475,7 @@ function openViewDialog(idOrItem, opts){
       try {
         let tid = cur.tmdb_id;
         if (!tid) {
-          const hit = await tmdbSearch(cur.type, cur.title, cur.premiere_date);
+          const hit = cur.no_tmdb ? null : await tmdbSearch(cur.type, cur.title, cur.premiere_date);
           if (hit) { tid = hit.id; cur.tmdb_id = tid; }
         }
         if (!tid) return;
@@ -519,7 +519,7 @@ function openViewDialog(idOrItem, opts){
       try {
         let tid = cur.tmdb_id;
         if (!tid) {
-          const hit = await tmdbSearch(cur.type, cur.title, cur.premiere_date);
+          const hit = cur.no_tmdb ? null : await tmdbSearch(cur.type, cur.title, cur.premiere_date);
           if (hit) { tid = hit.id; cur.tmdb_id = tid; }
         }
         if (!tid) return;
@@ -812,11 +812,11 @@ function openViewDialog(idOrItem, opts){
         const cur = findItem(id) || item;
         let tid = cur.tmdb_id;
         if (!tid) {
-          const hit = await tmdbSearch(cur.type, cur.title, cur.premiere_date);
+          const hit = cur.no_tmdb ? null : await tmdbSearch(cur.type, cur.title, cur.premiere_date);
           if (hit) { tid = hit.id; cur.tmdb_id = tid; }
         }
         if (!tid) {
-          statusEl.textContent = "Nie znaleziono pozycji w TMDb.";
+          statusEl.textContent = cur.no_tmdb ? "Pozycja dodana ręcznie – bez TMDb." : "Nie znaleziono pozycji w TMDb.";
           statusEl.classList.add("err");
           return;
         }
@@ -962,6 +962,8 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
     const isNew = item==null;
     const type = isNew ? itemType : item.type;
     let seasons = isNew ? [] : JSON.parse(JSON.stringify(item.seasons||[]));
+    // Pozycja dodana ręcznie: bez automatycznego szukania w TMDb po tytule.
+    const noTmdb = isNew ? !!(preset && preset.manual) : !!(item && item.no_tmdb);
     let innerTab = "basic";
 
     const statusChoices = [...TYPE_STATUS_ORDER[type].filter(s=>s!==STATUS_PLANNED && s!==STATUS_UPCOMING && s!==STATUS_AVAILABLE), STATUS_PLANNED];
@@ -1320,6 +1322,7 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
     }
 
     async function autoMovieRuntime(){
+      if (noTmdb && !tmdbId) return;
       if (type!==TYPE_MOVIE || !durationInput) return;
       if (durationInput.value.trim()) return;
       try {
@@ -1338,6 +1341,7 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
     }
 
     async function autoSeasonDurations(season){
+      if (noTmdb && !tmdbId) return;
       const missing = (season.episodes||[]).filter(e=>e.watched && !e.duration);
       if (missing.length===0) return;
       try {
@@ -1361,6 +1365,7 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
     // Uzupełnia brakujące nazwy odcinków z TMDb. Uruchamiane automatycznie przy pierwszym otwarciu
     // zakładki "Sezony i odcinki".
     async function autoFillEpisodeTitles(){
+      if (noTmdb && !tmdbId) return;
       if (titlesBackfillDone) return;
       const missingSeasons = seasons.filter(s=>(s.episodes||[]).some(e=>isGenericEpisodeName(e.title, e.number)));
       if (missingSeasons.length===0) { titlesBackfillDone = true; return; }
@@ -1387,6 +1392,7 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
     }
 
     async function autoEpisodeDuration(season, ep, durInput){
+      if (noTmdb && !tmdbId) return;
       if (ep.duration) return;
       try {
         setTmdbStatus("Pobieranie czasu odcinka z TMDb…");
@@ -2221,6 +2227,7 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
       if (currentPosterPath) resultItem.poster_path = currentPosterPath;
       else delete resultItem.poster_path;
       if (tmdbId) resultItem.tmdb_id = tmdbId;
+      if (noTmdb) resultItem.no_tmdb = true;
       resultItem.budget = budget;
       if (type===TYPE_MOVIE) {
         resultItem.duration = duration;

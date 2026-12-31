@@ -73,10 +73,8 @@ function openAddWizard(){
       <div class="aw-stl">${ch.map(s=>`<button type="button" class="aw-st${s===status?" on":""}" data-s="${s}"><span class="aw-dot" style="background:${(AW_STATUS_INFO[s]||{}).color||"#9aa5b1"}"></span><span class="aw-stt">${escapeHtml(STATUS_LABELS[s])}<small>${escapeHtml((AW_STATUS_INFO[s]||{}).sub||"")}</small></span><span class="aw-radio"></span></button>`).join("")}</div>`;
     body.querySelectorAll(".aw-bt").forEach(b=>b.addEventListener("click", ()=>{ if (b.dataset.t === "book") { close(); Books.openAdd(); return; } if (type !== b.dataset.t) { type = b.dataset.t; hit = null; } renderStep1(); }));
     body.querySelectorAll(".aw-st").forEach(b=>b.addEventListener("click", ()=>{ status = b.dataset.s; renderStep1(); }));
-    foot.innerHTML = `<button type="button" class="btn aw-main" id="aw-next">Dalej: wyszukaj tytuł ›</button>
-      <button type="button" class="btn secondary aw-main" id="aw-manual1">Dodaj ręcznie (bez TMDb)</button>`;
+    foot.innerHTML = `<button type="button" class="btn aw-main" id="aw-next">Dalej: wyszukaj tytuł ›</button>`;
     foot.querySelector("#aw-next").addEventListener("click", ()=>{ step = 2; render(); });
-    foot.querySelector("#aw-manual1").addEventListener("click", ()=>{ close(); openManual(null); });
   }
 
   function renderStep2(){
@@ -183,7 +181,7 @@ function openAddWizard(){
   }
 
   async function openManual(h, autoSave){
-    const result = await openItemDialog({item:null, itemType:type, prefillTmdb:h || undefined, preset:{status, rating, tags, autoSave: !!(h && autoSave)}});
+    const result = await openItemDialog({item:null, itemType:type, prefillTmdb:h || undefined, preset:{status, rating, tags, autoSave: !!(h && autoSave), manual: !h}});
     if (result) {
       db.items.push(result);
       setDirty(true);

@@ -192,9 +192,10 @@ async function refreshAllEpisodeTitles(){
     try {
       let tid = item.tmdb_id;
       if (!tid) {
-        const hit = await tmdbSearch(item.type, item.title, item.premiere_date);
+        const hit = item.no_tmdb ? null : await tmdbSearch(item.type, item.title, item.premiere_date);
         if (hit) { tid = hit.id; item.tmdb_id = tid; }
       }
+      if (!tid && item.no_tmdb) continue;
       if (!tid) { errors++; noMatchTitles.push(item.title || "(bez tytułu)"); continue; }
 
       if (!item.poster_path) {
@@ -423,7 +424,7 @@ async function checkUpcomingSeasons(){
     try{
       let tid = item.tmdb_id;
       if (!tid) {
-        const hit = await tmdbSearch(TYPE_SERIES, item.title, item.premiere_date);
+        const hit = item.no_tmdb ? null : await tmdbSearch(TYPE_SERIES, item.title, item.premiere_date);
         if (hit) { tid = hit.id; item.tmdb_id = tid; }
       }
       if (!tid) return;
