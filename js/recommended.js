@@ -1,10 +1,10 @@
 // ============================================================
 // recommended.js — zakładka "Polecane" w Filmach i Serialach:
-// 10 najwyżej ocenianych nowości (ostatnie 12 miesięcy) z TMDb.
+// 10 tytułów z TMDb "Trending" w tym tygodniu.
 // Pokazuje tylko tytuły, których nie ma nigdzie w bazie.
 // ============================================================
-const REC_CACHE_PREFIX = "tv_db_recnew_";
-const REC_MAX_AGE_DAYS = 7;
+const REC_CACHE_PREFIX = "tv_db_rectr_";
+const REC_MAX_AGE_DAYS = 1;
 const REC_SHOW = 10;
 const recBusy = {};
 
@@ -38,38 +38,17 @@ function recStale(c){
   return (Date.now() - new Date(c.date + "T00:00:00").getTime()) / 864e5 >= REC_MAX_AGE_DAYS;
 }
 
-// Top nowości: tytuły z ostatnich 12 miesięcy, dostępne online w Polsce,
-// posortowane od najwyższej oceny TMDb
-const REC_NEW_MONTHS = 12;
-function recSinceISO(){
-  const d = new Date(); d.setMonth(d.getMonth() - REC_NEW_MONTHS);
-  return d.toISOString().slice(0, 10);
-}
+// Trending w tym tygodniu (TMDb), bez tytułów, które są w bazie
 async function recFetchTop(type){
-  const isMovie = type === TYPE_MOVIE;
-  const since = recSinceISO(), today = todayISODate();
-  const minVotes = isMovie ? 150 : 50;
-  const base = {
-    sort_by: "vote_average.desc",
-    "vote_count.gte": minVotes,
-    [isMovie ? "primary_release_date.gte" : "first_air_date.gte"]: since,
-    [isMovie ? "primary_release_date.lte" : "first_air_date.lte"]: today,
-    without_genres: isMovie ? "10770" : "10763,10764,10767",
-  };
-  const own = recOwned(type);
-  const collect = async (params)=>{
-    const out = [];
-    for (let page = 1; page <= 4 && out.length < 40; page++) {
-      const data = await tmdbFetch(isMovie ? "/discover/movie" : "/discover/tv", {...params, page});
-      const res = (data && data.results) || [];
-      for (const r of res) if ((r.vote_count||0) >= minVotes && !recIsOwned(type, r, own)) out.push(r);
-      if (!data || page >= (data.total_pages || 1)) break;
-    }
-    return out;
-  };
-  let out = await collect({...base, watch_region: "PL", with_watch_monetization_types: "flatrate|free|ads|rent|buy"});
-  if (out.length < REC_SHOW) out = await collect(base);
-  return out.sort((a,b)=>(b.vote_average||0) - (a.vote_average||0));
+  const path = "/trending/" + (type === TYPE_MOVIE ? "movie" : "tv") + "/week";
+  const own = recOwned(type), out = [];
+  for (let page = 1; page <= 3 && out.length < 40; page++) {
+    const data = await tmdbFetch(path, {page});
+    const res = (data && data.results) || [];
+    for (const r of res) if (!recIsOwned(type, r, own)) out.push(r);
+    if (!data || page >= (data.total_pages || 1)) break;
+  }
+  return out;
 }
 async function recRefresh(type, mode, manual){
   const key = type + mode;
@@ -118,7 +97,7 @@ function renderRecommendedTable(type){
       ${rating ? `<div class="lc-rate">${escapeHtml(rating)}</div>` : ""}</div>`;
   }).join("");
   wrap.innerHTML = `<div class="lc-list rc-list">${body}</div>
-    <div class="mn-foot"><span>Nowości z 12 mies.${data && data.date ? " · " + escapeHtml(formatDateDMY(data.date)) : ""} · TMDb</span>${getStoredTmdbKey() ? `<button type="button" class="rc-refresh"${busy ? " disabled" : ""}>${busy ? "Odświeżanie…" : "Odśwież"}</button>` : ""}</div>`;
+    <div class="mn-foot"><span>Trending w tym tygodniu${data && data.date ? " · " + escapeHtml(formatDateDMY(data.date)) : ""} · TMDb</span>${getStoredTmdbKey() ? `<button type="button" class="rc-refresh"${busy ? " disabled" : ""}>${busy ? "Odświeżanie…" : "Odśwież"}</button>` : ""}</div>`;
   const rf = wrap.querySelector(".rc-refresh");
   if (rf) rf.addEventListener("click", ()=>recRefresh(type, mode, true));
   wrap.querySelectorAll(".hm-po img").forEach(img=>img.addEventListener("error", ()=>img.remove()));
