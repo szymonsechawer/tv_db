@@ -28,7 +28,6 @@ const ACH_BOOK_GENRES = ["Fantastyka","Kryminał","Thriller","Reportaż","Biogra
 const ACH_WD = ["poniedziałki","wtorki","środy","czwartki","piątki","soboty","niedziele"];
 const ACH_MON = ["styczniu","lutym","marcu","kwietniu","maju","czerwcu","lipcu","sierpniu","wrześniu","październiku","listopadzie","grudniu"];
 const ACH_PART = [["rano",6,12],["po południu",12,18],["wieczorem",18,24],["w nocy",0,6]];
-const ACH_YEARS = [2024,2025,2026,2027,2028,2029,2030];
 
 function achPl(n, a, b, c){ return polishPlural(n, a, b, c); }
 
@@ -52,6 +51,33 @@ function achMetrics(){
     let eps = 0;
     for (const se of it.seasons||[]) { const w = (se.episodes||[]).filter(e=>e.watched).length; eps += w; if (se.number > 0 && w && w === (se.episodes||[]).length) M.seasons++; }
     if (it.status === STATUS_WATCHED) M.longSeries = Math.max(M.longSeries, eps);
+  }
+  // kolekcje filmów (wszystkie części z bazy obejrzane), długie seriale, klasyka, „na świeżo”
+  { const coll = {};
+    for (const m of items.filter(i=>i.type===TYPE_MOVIE && i.collection)) { const c = coll[m.collection] || (coll[m.collection] = {all:0, seen:0}); c.all++; if (m.status === STATUS_WATCHED) c.seen++; }
+    const cs = Object.values(coll);
+    M.collDone = cs.filter(c=>c.all >= 2 && c.seen === c.all).length;
+    M.collMov = cs.reduce((a,c)=>a + c.seen, 0); }
+  M.longRun = seenSeries.filter(it=>it.status === STATUS_WATCHED && (it.seasons||[]).filter(se=>se.number > 0).length >= 5).length;
+  M.classic = movies.filter(m=>{ const y = parseInt(String(m.premiere_date||"").slice(0,4), 10); return y && y < 1980; }).length;
+  M.sameYear = 0; M.airDay = 0; M.seasonDay = 0;
+  for (const m of movies) { const y = parseInt(String(m.premiere_date||"").slice(0,4), 10); if (y && m.watchedAt && new Date(m.watchedAt).getFullYear() === y) M.sameYear++; }
+  for (const it of seenSeries) {
+    let first = 0;
+    const y = parseInt(String(it.premiere_date||"").slice(0,4), 10);
+    for (const se of it.seasons||[]) {
+      const eps = se.episodes||[];
+      const days = new Set();
+      let all = eps.length > 1;
+      for (const e of eps) {
+        if (!e.watched || !e.watchedAt) { all = false; continue; }
+        if (!first || e.watchedAt < first) first = e.watchedAt;
+        const k = dayKeyLocal(e.watchedAt); days.add(k);
+        if (e.air_date && String(e.air_date).slice(0,10) === k) M.airDay++;
+      }
+      if (all && days.size === 1 && se.number > 0) M.seasonDay++;
+    }
+    if (y && first && new Date(first).getFullYear() === y) M.sameYear++;
   }
   M.mov3h = movies.filter(m=>m.duration >= 180).length;
   M.movShort = movies.filter(m=>m.duration > 0 && m.duration <= 90).length;
@@ -137,6 +163,11 @@ function achDefs(M){
   add("count","long","Długi serial",[50,100,200,300,500,1000], M.longSeries, n=>"odc. w jednym serialu");
   add("count","m3h","Długie filmy",[1,5,10,25,50], M.mov3h, n=>"filmów ponad 3 h");
   add("count","mshort","Krótkie filmy",[10,25,50,100,250,500], M.movShort, n=>"filmów do 90 min");
+  add("count","coll","Kolekcje",[1,3,5,10,25], M.collDone, n=>"ukończonych serii filmów");
+  add("count","collmov","Kolekcje",[10,25,50,100,200], M.collMov, n=>"filmów z serii");
+  add("count","longrun","Długie seriale",[1,3,5,10,25], M.longRun, n=>"zakończonych z 5+ sezonami");
+  add("count","classic","Klasyka",[1,5,10,25,50,100], M.classic, n=>"filmów sprzed 1980");
+  add("count","fresh","Na świeżo",[1,5,10,25,50], M.sameYear, n=>"tytułów w roku premiery");
   // Czas
   add("time","days","Czas",[1,7,14,30,50,75,100,150,200,250,300,365,500,730,1000], M.days, n=>achPl(n,"dzień przed ekranem","dni przed ekranem","dni przed ekranem"));
   add("time","hser","Seriale",[10,50,100,250,500,1000,1500,2000,3000,4000,5000,7500,10000], M.hSer, n=>"godzin seriali");
@@ -149,6 +180,7 @@ function achDefs(M){
   // Gatunki
   const genres = [...new Set([...ACH_GENRES, ...Object.keys(M.genre)])];
   for (const g of genres) add("genre", `g:${g}`, g, [1,5,10,25,50,100,250], M.genre[g], n=>achPl(n,"tytuł","tytuły","tytułów"));
+  add("genre","gdist","Różnorodność",[5,10,15,20], Object.keys(M.genre).length, n=>"różnych gatunków");
   // Kraje i regiony
   add("region","flags","Flagi",[1,5,10,15,20,25,30,40,50,60,75,100,125,150,175,FLAG_CODES.length], M.flags, n=>achPl(n,"kraj","kraje","krajów"));
   for (const [r, codes] of Object.entries(FLAG_REGION)) {
@@ -158,7 +190,9 @@ function achDefs(M){
   }
   // Dekady
   for (let d = 1920; d <= 2020; d += 10) add("decade", `d:${d}`, `Lata ${String(d).slice(2)}.`, [1,5,10,25,50,100,250], M.decade[d], n=>achPl(n,"tytuł","tytuły","tytułów"));
+  add("decade","ddist","Podróż w czasie",[3,5,8,10], Object.keys(M.decade).length, n=>"różnych dekad");
   // Języki
+  add("lang","ldist","Poliglota",[2,3,5,8,10,15], Object.keys(M.lang).length, n=>"różnych języków");
   for (const l of ACH_LANGS) add("lang", `l:${l}`, l.charAt(0).toUpperCase() + l.slice(1), [1,5,10,25,100], M.lang[l], n=>achPl(n,"tytuł","tytuły","tytułów"));
   // Kalendarz
   ACH_WD.forEach((w,i)=>add("cal", `wde:${i}`, `W ${w}`, [25,50,100,250,500,1000], M.wdEp[i], n=>"odcinków"));
@@ -166,8 +200,8 @@ function achDefs(M){
   ACH_MON.forEach((m,i)=>add("cal", `moe:${i}`, `W ${m}`, [25,50,100,250,500], M.monEp[i], n=>"odcinków"));
   ACH_MON.forEach((m,i)=>add("cal", `mom:${i}`, `W ${m}`, [5,10,25], M.monMov[i], n=>"filmów"));
   ACH_PART.forEach((p,i)=>add("cal", `part:${i}`, p[0].charAt(0).toUpperCase() + p[0].slice(1), [50,100,250,500,1000,2500], M.part[i], n=>"obejrzanych"));
-  ACH_YEARS.forEach(y=>add("cal", `ye:${y}`, `Rok ${y}`, [50,100,250,500,1000], M.yearEp[y], n=>"odcinków"));
-  ACH_YEARS.forEach(y=>add("cal", `ym:${y}`, `Rok ${y}`, [5,10,25,50,100], M.yearMov[y], n=>"filmów"));
+  add("cal","airday","W dniu premiery",[1,5,10,25,50,100], M.airDay, n=>"odc. obejrzanych w dniu emisji");
+  add("cal","seasonday","Sezon w jeden dzień",[1,3,5,10], M.seasonDay, n=>achPl(n,"sezon","sezony","sezonów"));
   // Ludzie i wytwórnie
   add("people","dirmax","Ulubiony twórca",[2,3,5,8,10,15], M.dirMax, n=>"tytułów jednego twórcy");
   add("people","dirs","Twórcy",[10,50,100,250,500,1000], M.dirs, n=>"różnych twórców");
@@ -248,7 +282,7 @@ function renderAchievementsTab(){
 }
 
 // ---- Nowe osiągnięcie: okienko ----
-const ACH_VERSION = 2;
+const ACH_VERSION = 3;
 let _achT = null;
 function checkNewAchievements(){
   clearTimeout(_achT);
