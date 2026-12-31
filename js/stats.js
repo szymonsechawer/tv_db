@@ -20,8 +20,11 @@ function computeStats(){
         else { episodesRemaining++; }
       }
     }
+    // poprzednie obejrzenia (Oglądaj od nowa)
+    for (const h of s.watch_history||[]) for (const e of h.eps||[]) { episodesWatched++; episodesMinutes += (e[1]||0); }
   }
-  const moviesMinutes = moviesWatched.reduce((acc,m)=>acc+(m.duration||0),0);
+  // film obejrzany kilka razy liczy się do czasu za każdym razem
+  const moviesMinutes = moviesWatched.reduce((acc,m)=>acc+(m.duration||0)*(1 + (m.rewatches||[]).length),0);
 
   return {
     moviesCount: moviesWatched.length,
@@ -234,6 +237,7 @@ function collectWatchedEntries(kind){
       let ts = it.watchedAt || null;
       if (it.finished_date && (!ts || dayKeyLocal(ts) !== it.finished_date)) ts = finishedDateTimestamp(it.finished_date);
       if (ts) entries.push({ts, duration: it.duration||0});
+      for (const r of it.rewatches||[]) entries.push({ts: r, duration: it.duration||0});
     }
   } else {
     // Liczą się tylko seriale w Oglądanych/Zakończonych/Wstrzymanych - po
@@ -247,6 +251,7 @@ function collectWatchedEntries(kind){
           if (ep.watched && ep.watchedAt) entries.push({ts: ep.watchedAt, duration: ep.duration||0});
         }
       }
+      for (const h of it.watch_history||[]) for (const e of h.eps||[]) if (e[0]) entries.push({ts: e[0], duration: e[1]||0});
     }
   }
   return entries;

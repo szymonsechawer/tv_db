@@ -115,6 +115,7 @@ function sxEntriesDetailed(){
       for (const se of it.seasons||[]) for (const e of se.episodes||[]) {
         if (e.watched && e.watchedAt) out.push({ts: e.watchedAt, min: e.duration > 0 ? e.duration : SX_EP_MIN, kind: "ep", item: it});
       }
+      for (const h of it.watch_history||[]) for (const e of h.eps||[]) if (e[0]) out.push({ts: e[0], min: e[1] > 0 ? e[1] : SX_EP_MIN, kind: "ep", item: it});
     }
   }
   for (const m of collectWatchedEntries("movies")) out.push({ts: m.ts, min: m.duration > 0 ? m.duration : SX_MOV_MIN, kind: "mov"});
