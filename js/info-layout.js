@@ -267,7 +267,7 @@ function applyNewInfoLayout(overlay, ctx){
   // Serial: "Sezony i odcinki" jako osobna, trzecia strona (przesunięcie w lewo)
   const seasonsPane = page2.querySelector("#vpane-seasons");
   const infoPane = page2.querySelector("#vpane-info");
-  // Strona "Komentarze" (na prawo od Informacji): własne notatki, zapis na bieżąco
+  // Strona "Komentarze" (ostatnia): własne notatki, zapis na bieżąco
   let pageC = null;
   if (!preview) {
     pageC = document.createElement("div");
@@ -314,7 +314,6 @@ function applyNewInfoLayout(overlay, ctx){
       }
     });
     draw();
-    pages.appendChild(pageC);
   }
   let page3 = null;
   if (type === TYPE_SERIES && seasonsPane && tabs) {
@@ -325,6 +324,8 @@ function applyNewInfoLayout(overlay, ctx){
     page3.appendChild(seasonsPane);
     pages.appendChild(page3);
   }
+  // Komentarze zawsze jako ostatnia strona
+  if (pageC) pages.appendChild(pageC);
   const pageCount = pages.children.length;
   const seasonsIdx = page3 ? [...pages.children].indexOf(page3) : -1;
   scroll.appendChild(pages);
