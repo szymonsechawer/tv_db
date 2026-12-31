@@ -52,6 +52,7 @@ function updateStats(){
   renderPaneTiles("episodes");
   if (typeof renderStatsExtra === "function") renderStatsExtra(s);
   if (typeof activeMain !== "undefined" && activeMain === "summary") renderSummaryTab();
+  if (typeof stLayoutAll === "function") { try { stLayoutAll(); } catch(e) { console.error(e); } }
 }
 
 // ============================================================
@@ -85,7 +86,6 @@ function renderPaneTiles(kind){
   const lines = (arr)=>arr.filter(Boolean).map(t=>`<span>${t}</span>`).join("");
   const week = computeWeekChartData(kind).days.reduce((a,d)=>a+d.count, 0);
   const weekRec = computeWeekRecord(kind);
-  const weekRecYear = computeWeekRecord.lastYear;
   const {months} = computeMonthChartData(kind);
   const yearTotal = months.reduce((a,m)=>a+m.count, 0);
   // rekord miesiąca z całej historii (rok zmienia się, gdy rekord padnie w innym roku)
@@ -96,28 +96,37 @@ function renderPaneTiles(kind){
   const r = computeAverageRating(isMov ? TYPE_MOVIE : TYPE_SERIES);
   const unit = (n)=> isMov ? polishPlural(n,"film","filmy","filmów") : polishPlural(n,"odcinek","odcinki","odcinków");
   const cls = isMov ? "st-mov" : "st-ser";
-  let fourth;
+  // 4 kafelki: jedna liczba + krótki podpis
+  const t4 = (val, lbl)=>`<div class="st-t st-t4 ${cls}"><b>${val}</b><small>${lbl}</small></div>`;
+  const comma = (v)=>escapeHtml(String(formatAvgNumber(v)).replace(".", ","));
+  let tiles;
   if (isMov) {
     const durs = db.items.filter(i=>i.type===TYPE_MOVIE && i.status===STATUS_WATCHED && i.duration>0).map(i=>i.duration);
-    const avg = durs.length ? Math.round(durs.reduce((a,b)=>a+b,0)/durs.length) : 0;
-    fourth = `<div class="st-t"><small>Średni czas</small><b>${avg ? escapeHtml(fmtSpanShort(avg)) : "—"}</b><div class="st-l">${lines(["na film"])}</div></div>`;
-    const r30 = computeRecentPerDay("movies", 30);
-    const r30min = Math.round(r30.minPerDay * 30);
+    const avgD = durs.length ? Math.round(durs.reduce((a,b)=>a+b,0)/durs.length) : 0;
     const am = computeAverageStats("movies");
-    const perMonth = am.hasData ? am.perMonth : 0;
-    fourth += `<div class="st-t st-avg"><small>Ostatnie 30 dni</small><b>${fmtNum(r30.count)}</b><div class="st-l">${lines([polishPlural(r30.count,"film","filmy","filmów"), r30min ? `ok. ${escapeHtml(fmtSpanShort(r30min))}` : ""])}</div></div>`
-      + `<div class="st-t st-avg"><small>Średnio miesięcznie</small><b>${am.hasData ? escapeHtml(String(formatAvgNumber(perMonth)).replace(".", ",")) : "—"}</b><div class="st-l">${lines(["filmu na miesiąc", "za cały okres"])}</div></div>`;
+    tiles = t4(fmtNum(yearTotal), `${polishPlural(yearTotal,"film","filmy","filmów")} w tym roku`)
+      + t4(am.hasData ? comma(am.perMonth) : "—", "filmu miesięcznie")
+      + t4(r ? r.avg.toFixed(1).replace(".", ",") : "—", "średnia ocena")
+      + t4(avgD ? escapeHtml(fmtSpanShort(avgD)) : "—", "średni czas filmu");
   } else {
-    const a = computeAverageStats("episodes"), m = computeAverageMinutesPerDay("episodes");
-    fourth = `<div class="st-t st-avg"><small>Dziennie · cały okres</small><b>${a.hasData ? escapeHtml(String(formatAvgNumber(a.perDay)).replace(".", ",")) : "—"}</b><div class="st-l">${lines(["odcinka średnio", m.hasData ? `ok. ${escapeHtml(fmtSpanShort(m.perDay))}` : ""])}</div></div>`;
-    const tile = (lbl, r)=>`<div class="st-t st-avg"><small>${lbl}</small><b>${r.count ? escapeHtml(String(formatAvgNumber(r.perDay)).replace(".", ",")) : "0"}</b><div class="st-l">${lines(["odcinka dziennie", r.count ? `ok. ${escapeHtml(fmtSpanShort(r.minPerDay))}` : "", `${fmtNum(r.count)} ${polishPlural(r.count,"odcinek","odcinki","odcinków")} łącznie`])}</div></div>`;
-    fourth += tile("Średnio · 7 dni", computeRecentPerDay("episodes", 7)) + tile("Średnio · 30 dni", computeRecentPerDay("episodes", 30));
+    const a = computeAverageStats("episodes");
+    let pw = 0, pt = 0;
+    for (const it of db.items) if (it.type === TYPE_SERIES && it.status === STATUS_WATCHING) for (const se of it.seasons||[]) for (const e of se.episodes||[]) { if (e.watched) { pw++; pt++; } else if (!isEpisodeUnaired(e)) pt++; }
+    tiles = t4(fmtNum(yearTotal), `${polishPlural(yearTotal,"odcinek","odcinki","odcinków")} w tym roku`)
+      + t4(a.hasData ? comma(a.perDay) : "—", "odcinka dziennie")
+      + t4(r ? r.avg.toFixed(1).replace(".", ",") : "—", "średnia ocena")
+      + t4(pt ? `${Math.round(pw/pt*100)}%` : "—", "postęp w Oglądanych");
   }
-  box.innerHTML = `
-    <div class="st-t ${cls}"><small>Ten tydzień</small><b>${fmtNum(week)}</b><div class="st-l">${lines([unit(week), weekRec > 0 ? `<span class="st-nw">Najwięcej w tygodniu: ${fmtNum(weekRec)}</span>` : ""])}</div></div>
-    <div class="st-t ${cls}"><small>Ten rok</small><b>${fmtNum(yearTotal)}</b><div class="st-l">${lines([unit(yearTotal), bestK >= 0 ? `Najwięcej w <span class="st-nw">${MONTH_NAMES_LOC_PL[bestK % 12].charAt(0).toUpperCase() + MONTH_NAMES_LOC_PL[bestK % 12].slice(1)} ${Math.floor(bestK / 12)}: ${fmtNum(bestV)}</span>` : ""])}</div></div>
-    <div class="st-t"><small>Średnia ocena</small><b>${r ? r.avg.toFixed(1).replace(".", ",") : "—"}</b><div class="st-l">${lines([r ? `z ${fmtNum(r.count)} ${r.count===1?"oceny":"ocen"}` : "brak ocen"])}</div></div>
-    ${fourth}`;
+  box.innerHTML = tiles;
+  // linijka z rekordami pod wykresem (tydzień / rok)
+  const recEl = document.getElementById(isMov ? "st-rec-movies" : "st-rec-series");
+  if (recEl) {
+    const recs = [];
+    if (weekRec > 0) recs.push(`tydzień – <b>${fmtNum(weekRec)}</b>`);
+    if (bestK >= 0) { const mn = MONTH_NAMES_LOC_PL[bestK % 12]; recs.push(`${mn === "maju" ? "maj" : SX_MONTHS[bestK % 12]} ${Math.floor(bestK / 12)} – <b>${fmtNum(bestV)}</b>`); }
+    recEl.innerHTML = recs.length ? `Rekord: ${recs.join(" · ")}` : "";
+    recEl.dataset.week = String(week);
+  }
   if (!isMov) { const wp = document.getElementById("stat-watch-progress"); if (wp) wp.innerHTML = watchingProgressTile(); }
   // paski list (gatunki, kraje) względem największej pozycji na liście
   const pane = box.closest(".status-pane");
@@ -180,24 +189,32 @@ function renderGeneralTiles(s){
   if (c.done) { catchBig = "Nadgonione! 🎉"; catchLines = ["brak zaległych odcinków"]; }
   else if (c.unknown) { catchBig = `${fmtNum(c.backlog)} odc.`; catchLines = ["zaległych odcinków", "brak danych o średniej"]; }
   else { catchBig = esc(c.dateText); catchLines = [`za ${fmtNum(c.days)} ${plDays(c.days)}`, `${fmtNum(c.backlog)} zaległych odc.`, "przy obecnym tempie"]; }
+  const bt = (typeof Books !== "undefined" && Books.totals) ? Books.totals() : null;
+  const tile3 = (cls, n, lbl)=>`<div class="st-t st-t3 ${cls}"><b>${fmtNum(n)}</b><small>${lbl}</small></div>`;
+  const catchRight = c.done ? `<div class="st-cu-b">Nadgonione!</div><span>brak zaległych odcinków</span>`
+    : c.unknown ? `<div class="st-cu-b">${fmtNum(c.backlog)} odc.</div><span>brak danych o tempie</span>`
+    : `<div class="st-cu-b">${esc(c.dateText)}</div><span>nadgonisz przy obecnym tempie</span>`;
   box.innerHTML = `
-    <div class="st-t st-ser"><small>Seriale</small><b>${fmtNum(s.seriesTotalCount)}</b><div class="st-l">${lines([`${fmtNum(s.seriesCount)} zakończonych`, `${fmtNum(s.seriesWatchingCount)} oglądanych`])}</div></div>
-    <div class="st-t st-mov"><small>Filmy</small><b>${fmtNum(s.moviesCount)}</b><div class="st-l">${lines(["obejrzanych"])}</div></div>
-    <div class="st-t st-ser"><small>Czas na seriale</small><b>${fmtNum(Math.round(s.episodesMinutes/60))} h</b><div class="st-l">${lines(["łącznie", s.episodesMinutes >= MIN_PER_DAY ? `ok. ${fmtNum(Math.floor(s.episodesMinutes/MIN_PER_DAY))} ${Math.floor(s.episodesMinutes/MIN_PER_DAY)===1?"dzień":"dni"}` : ""])}</div></div>
-    <div class="st-t st-mov"><small>Czas na filmy</small><b>${fmtNum(Math.round(s.moviesMinutes/60))} h</b><div class="st-l">${lines(["łącznie", s.moviesMinutes >= MIN_PER_DAY ? `ok. ${fmtNum(Math.floor(s.moviesMinutes/MIN_PER_DAY))} ${Math.floor(s.moviesMinutes/MIN_PER_DAY)===1?"dzień":"dni"}` : ""])}</div></div>
-    <div class="st-t st-w st-avg st-center"><small>Odcinki</small><b>${fmtNum(s.episodesWatched)}</b><div class="st-l">${lines(["obejrzanych", `${fmtNum(s.episodesRemaining)} pozostało`])}</div></div>
-    ${(typeof Books !== "undefined" && Books.totals) ? (()=>{ const bt = Books.totals(); return `
-    <div class="st-t st-book"><small>Książki</small><b>${fmtNum(bt.read)}</b><div class="st-l">${lines([polishPlural(bt.read, "przeczytana", "przeczytane", "przeczytanych"), bt.reading ? `${fmtNum(bt.reading)} w trakcie` : ""])}</div></div>
-    <div class="st-t st-book"><small>Strony</small><b>${fmtNum(bt.pages)}</b><div class="st-l">${lines(["przeczytanych", bt.read && bt.readPages ? `śr. ${fmtNum(Math.round(bt.readPages / bt.read))} na książkę` : ""])}</div></div>`; })() : ""}
-    <div class="st-t st-w"><small>Łączny czas przed ekranem</small><b>${totalDays >= 1 ? `${fmtNum(totalDays)} ${totalDays===1?"dzień":"dni"}` : esc(fmtSpanShort(total))}</b>
+    <div class="st-row3">
+      ${tile3("st-ser", s.seriesTotalCount, polishPlural(s.seriesTotalCount, "serial", "seriale", "seriali"))}
+      ${tile3("st-mov", s.moviesCount, polishPlural(s.moviesCount, "film", "filmy", "filmów"))}
+      ${bt ? tile3("st-book", bt.read, polishPlural(bt.read, "książka", "książki", "książek")) : ""}
+    </div>
+    <div class="st-t st-w st-card"><small>Czas przed ekranem</small><b class="st-plain">${totalDays >= 1 ? `${fmtNum(totalDays)} ${totalDays===1?"dzień":"dni"}` : esc(fmtSpanShort(total))}</b>
       <div class="st-bar"><span class="st-bs" style="width:${serPct}%"></span><span class="st-bm" style="width:${100-serPct}%"></span></div>
-      <div class="st-l">${lines([`<i class="st-dot st-ds"></i>Seriale: ${esc(fmtSpanShort(s.episodesMinutes))}`, `<i class="st-dot st-dm"></i>Filmy: ${esc(fmtSpanShort(s.moviesMinutes))}`])}</div></div>
-    <div class="st-t st-w"><small>Do nadrobienia</small><b>${esc(fmtDaysHours(t.total))}</b><div class="st-l">${lines([
-      `Odcinki w Oglądanych: ${fmtNum(t.watching.count)} odc. · ${esc(formatHoursShort(t.watching.minutes))}`,
-      `Seriale w Planowanych: ${fmtNum(t.plannedSeries.count)} odc. · ${esc(formatHoursShort(t.plannedSeries.minutes))}`,
-      `Filmy w Planowanych: ${fmtNum(t.movies.count)} ${polishPlural(t.movies.count,"film","filmy","filmów")} · ${esc(formatHoursShort(t.movies.minutes))}`])}</div>
-      ${t.estimated ? `<div class="st-note">Dla ${fmtNum(t.estimated)} pozycji bez czasu trwania przyjęto średni czas.</div>` : ""}</div>
-    <div class="st-t st-w"><small>Zaległe odcinki nadgonisz</small><b>${catchBig}</b><div class="st-l">${lines(catchLines)}</div></div>`;
+      <div class="st-leg"><span><i class="st-dot st-ds"></i>Seriale ${fmtNum(Math.round(s.episodesMinutes/60))} h</span><span><i class="st-dot st-dm"></i>Filmy ${fmtNum(Math.round(s.moviesMinutes/60))} h</span></div>
+      <div class="st-leg st-leg2"><span>${fmtNum(s.episodesWatched)} odcinków · ${fmtNum(s.seriesCount)} zakończonych seriali</span></div></div>
+    <div class="st-t st-w st-card st-todo"><small>Do obejrzenia <button type="button" class="st-link" data-todo-more>szczegóły ›</button></small>
+      <div class="st-todo-r"><div><b class="st-plain">${esc(fmtDaysOnly(t.total))}</b><span>${fmtNum(t.watching.count + t.plannedSeries.count)} odc. · ${fmtNum(t.movies.count)} ${polishPlural(t.movies.count,"film","filmy","filmów")}</span></div><div class="st-cu">${catchRight}</div></div>
+      <div class="st-todo-d" hidden><div class="st-l">${lines([
+        `Odcinki w Oglądanych: ${fmtNum(t.watching.count)} odc. · ${esc(formatHoursShort(t.watching.minutes))}`,
+        `Seriale w Planowanych: ${fmtNum(t.plannedSeries.count)} odc. · ${esc(formatHoursShort(t.plannedSeries.minutes))}`,
+        `Filmy w Planowanych: ${fmtNum(t.movies.count)} ${polishPlural(t.movies.count,"film","filmy","filmów")} · ${esc(formatHoursShort(t.movies.minutes))}`,
+        `Razem: ${esc(fmtDaysHours(t.total))}`,
+        c.done || c.unknown ? "" : `Zaległe ${fmtNum(c.backlog)} odc. nadgonisz za ${fmtNum(c.days)} ${plDays(c.days)}`])}</div>
+      ${t.estimated ? `<div class="st-note">Dla ${fmtNum(t.estimated)} pozycji bez czasu trwania przyjęto średni czas.</div>` : ""}</div></div>`;
+  const more = box.querySelector("[data-todo-more]");
+  if (more) more.addEventListener("click", ()=>{ const d = box.querySelector(".st-todo-d"); d.hidden = !d.hidden; more.textContent = d.hidden ? "szczegóły ›" : "zwiń ‹"; });
 }
 
 // Zbiera wpisy {ts, duration} obejrzenia filmów albo odcinków (ts = timestamp

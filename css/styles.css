@@ -1635,3 +1635,69 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 .nf-foot{display:flex;gap:8px;}
 .nf-foot .btn{flex:1;}
 @keyframes nfPop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+
+/* ===== Statystyki: uporządkowany układ (3.97) ===== */
+#pane-stats-general .sx-card .st-sub{font-size:12px;color:var(--text-muted);margin:-2px 0 8px;}
+.st-row3{grid-column:span 2;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;}
+.st-t.st-t3{text-align:center;padding:12px 8px;}
+.st-t.st-t3 b{font-size:26px;margin:0 0 2px;}
+.st-t.st-t3 small,.st-t.st-t4 small{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:600;line-height:1.25;}
+.st-t.st-t4 b{font-size:26px;margin:0 0 3px;}
+.st-tiles4{grid-template-columns:1fr 1fr !important;}
+#stat-tiles .st-plain{color:var(--text-light) !important;font-size:28px;margin:4px 0 4px;}
+.st-leg{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--text-muted);font-weight:600;}
+.st-leg .st-dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0;}
+.st-leg2{margin-top:6px;font-weight:500;}
+.st-t small .st-link,.st-link{float:right;background:none;border:0;padding:0;color:#3b8fd9;font:inherit;font-size:12px;text-transform:none;letter-spacing:0;font-weight:700;cursor:pointer;}
+.st-todo-r{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;}
+.st-todo-r > div > span,.st-cu span{display:block;font-size:12.5px;color:var(--text-muted);font-weight:600;line-height:1.3;}
+.st-cu{text-align:right;}
+.st-cu-b{font-size:17px;font-weight:800;color:var(--text-light);}
+.st-todo-d{margin-top:10px;border-top:1px solid var(--border);padding-top:8px;}
+/* nawyki */
+.st-facts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.st-fact{background:var(--bg-medium);border-radius:12px;padding:10px 6px;text-align:center;min-width:0;}
+.st-fact .sx-ic{display:flex;justify-content:center;color:var(--text-muted);margin:0 auto 4px;}
+.st-fact .sx-ic svg{width:22px;height:22px;}
+.st-fact b{display:block;font-size:15px;font-weight:800;color:var(--text-light);}
+.st-fact small{display:block;font-size:11.5px;color:var(--text-muted);margin-top:2px;line-height:1.25;}
+/* rekordy w siatce */
+.st-recg{gap:8px !important;}
+.st-mini{background:var(--bg-medium);border-radius:12px;padding:10px 11px;min-width:0;}
+.st-mini small{display:block;color:var(--text-muted);font-size:12px;line-height:1.3;overflow-wrap:anywhere;}
+.st-mini b{display:block;font-size:19px;font-weight:800;margin:2px 0;color:var(--st-c, var(--text-light));}
+#pane-stats-general .st-mini b{color:var(--text-light);}
+/* przełącznik */
+.st-seg{display:flex;background:var(--bg-medium);border-radius:10px;padding:3px;margin:0 0 10px;}
+.st-seg button{flex:1;border:0;background:none;color:var(--text-muted);font:inherit;font-size:13px;font-weight:700;padding:7px 4px;border-radius:8px;cursor:pointer;}
+.st-seg button.on{background:var(--st-seg, #3b8fd9);color:#fff;}
+#pane-stats-series{--st-seg:#3b8fd9;} #pane-stats-movies{--st-seg:#4cc06e;} #pane-stats-books{--st-seg:#e5534b;} #pane-stats-general{--st-seg:#3b8fd9;}
+.st-card .stats-section{background:none !important;border:0 !important;padding:0 !important;margin:0 !important;}
+.st-card .stats-section > h3{display:none;}
+.st-rec{font-size:12.5px;color:var(--text-muted);margin-top:8px;}
+.st-rec b{color:var(--text-light);}
+.st-rec:empty{display:none;}
+/* top 3 + „wszystkie ›” */
+.st-top3-card h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+.st-all{background:none;border:0;padding:0;color:var(--st-seg, #3b8fd9);font:inherit;font-size:12px;font-weight:700;text-transform:none;letter-spacing:0;cursor:pointer;white-space:nowrap;}
+.st-top3-card:not(.st-exp) > .genre-stats-list > .genre-stat-row:nth-child(n+4),
+.st-top3-card:not(.st-exp) > .stats-section > .genre-stats-list > .genre-stat-row:nth-child(n+4),
+.st-top3-card .st-segb:not(.st-exp) .genre-stats-list > .genre-stat-row:nth-child(n+4),
+.st-top3-card:not(.st-exp) .person-more,
+.st-top3-card .st-segb:not(.st-exp) .person-more{display:none !important;}
+/* „Więcej” – zwijane grupy */
+.st-more{margin-top:6px;}
+.st-more-h{font-size:17px;font-weight:800;color:var(--text-light);margin:14px 4px 8px;}
+.st-grp{margin-bottom:8px;}
+.st-grp-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:var(--bg-entry);border:1px solid var(--border);border-radius:14px;padding:12px 14px;color:var(--text-light);font:inherit;cursor:pointer;}
+.st-grp-btn b{display:block;font-size:15px;font-weight:700;}
+.st-grp-btn small{display:block;font-size:12.5px;color:var(--text-muted);margin-top:2px;}
+.st-grp-btn i{font-style:normal;color:var(--text-muted);font-size:20px;transition:transform .2s;}
+.st-grp.open .st-grp-btn i{transform:rotate(90deg);}
+.st-grp-body{display:none;padding-top:8px;}
+.st-grp.open .st-grp-body{display:block;}
+.st-grp-body > .st-tiles{margin-bottom:8px;}
+#pane-stats-general .st-grp-body .stats-section{background:var(--bg-entry);border:1px solid var(--border);border-radius:14px;padding:12px;margin:0 0 8px;}
+#pane-stats-general .st-grp-body .stats-section h3{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin:0 0 10px;padding:0;border:none;}
+#pane-stats-general .st-grp-body .genre-stats-list{background:none;border:none;padding:0;gap:9px;}
+#pane-stats-books .st-more-tiles{margin-top:8px;}

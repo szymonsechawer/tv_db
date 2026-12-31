@@ -1438,17 +1438,24 @@ function renderStatsGeneral(){
   const withPages = read.filter(i=>i.pages);
   const avgPages = withPages.length ? withPages.reduce((s,i)=>s+i.pages,0)/withPages.length : 0;
 
-  el.innerHTML = `<div class="st-tiles">
-      ${tile("Przeczytane", fmtNum(events.length), [`${thisYear.length} w ${y} r.`, `${new Set(read.flatMap(i=>i.authors)).size} autorów`], "st-ser")}
-      ${tile("Strony", fmtNum(totalPages), [`${fmtNum(yearPages)} w ${y} r.`, `≈ ${yearPages/dayOfYear < 10 ? (yearPages/dayOfYear).toFixed(1).replace(".",",") : fmtNum(yearPages/dayOfYear)} dziennie`], "st-mov")}
-      ${tile("Czytane teraz", reading.length, [leftReading ? `${fmtNum(leftReading)} str. do końca` : "—"], "st-ser")}
-      ${tile("Do przeczytania", planned.length, [plannedPages ? `${fmtNum(plannedPages)} stron` : "—"], "st-mov")}
-      ${tile("Średnia ocena", avg ? avg.toFixed(1).replace(".",",") : "—", [`${rated.length} ${polishPlural(rated.length,"ocena","oceny","ocen")}`])}
-      ${tile("Średnio", avgPages ? `${fmtNum(avgPages)} <span class="bk-unit">str.</span>` : "—", [avgDays ? `czytasz ${avgDays.toFixed(0)} ${polishPlural(Math.round(avgDays),"dzień","dni","dni")}` : "brak dat"])}
+  const t4 = (val, lbl)=>`<div class="st-t st-t4 st-book"><b>${val}</b><small>${lbl}</small></div>`;
+  const perDay = yearPages/dayOfYear;
+  el.innerHTML = `<div class="st-tiles st-tiles4">
+      ${t4(fmtNum(thisYear.length), `${polishPlural(thisYear.length,"przeczytana","przeczytane","przeczytanych")} w ${y}`)}
+      ${t4(fmtNum(yearPages), `${polishPlural(yearPages,"strona","strony","stron")} w ${y}`)}
+      ${t4(fmtNum(reading.length), "czytane teraz")}
+      ${t4(avg ? avg.toFixed(1).replace(".",",") : "—", "średnia ocena")}
     </div>
-    ${section(`Strony w tym tygodniu · ${fmtNum(weekSum)}`, barChart(week))}
-    ${section("Przeczytane książki · ostatnie 12 miesięcy", barChart(months, true))}
-    ${weekSum === 0 && !byDay.size ? `<div class="st-note">Wykres stron wypełnia się, gdy aktualizujesz aktualną stronę w czytanych książkach.</div>` : ""}`;
+    <div class="stats-section st-card"><h3>Czytanie</h3>${typeof stSegHtml === "function" ? stSegHtml("chart-books", ["Tydzień","Rok"]) : ""}
+      <div class="st-segb" data-seg="chart-books" data-i="0">${barChart(week)}<div class="st-rec">Strony w tym tygodniu: <b>${fmtNum(weekSum)}</b> ${polishPlural(weekSum,"strona","strony","stron")}</div></div>
+      <div class="st-segb" data-seg="chart-books" data-i="1">${barChart(months, true)}<div class="st-rec">Przeczytane książki · ostatnie 12 miesięcy · średnio <b>${perDay < 10 ? perDay.toFixed(1).replace(".",",") : fmtNum(perDay)}</b> str. dziennie${avgDays ? ` · książka w ${avgDays.toFixed(0)} ${polishPlural(Math.round(avgDays),"dzień","dni","dni")}` : ""}</div></div>
+    </div>
+    ${weekSum === 0 && !byDay.size ? `<div class="st-note">Wykres stron wypełnia się, gdy aktualizujesz aktualną stronę w czytanych książkach.</div>` : ""}
+    <div class="st-tiles st-tiles4 st-more-tiles">
+      ${t4(fmtNum(events.length), "przeczytanych łącznie")}
+      ${t4(fmtNum(planned.length), `do przeczytania${plannedPages ? ` · ${fmtNum(plannedPages)} str.` : ""}`)}
+    </div>`;
+  if (typeof stApplySegs === "function") stApplySegs(el);
   const sg = el.querySelector("#st-set-goal");
   if (sg) sg.addEventListener("click", ()=>setGoalDialog(y));
 }
@@ -1503,16 +1510,21 @@ function renderStatsMore(){
   const favMap = new Map();
   for (const i of read) if (normalizeRating(i.rating)) for (const a of i.authors||[]) { const e = favMap.get(a) || {s:0,n:0}; e.s += normalizeRating(i.rating); e.n++; favMap.set(a, e); }
   const fav = [...favMap.entries()].filter(([,e])=>e.n >= 2).map(([a,e])=>[a, e.s/e.n, e.n]).sort((a,b)=>b[1]-a[1]).slice(0, 8);
+  const top3 = (title, inner)=>`<div class="stats-section st-top3-card"><h3>${escapeHtml(title)}<button type="button" class="st-all"></button></h3>${inner}</div>`;
+  const G = (typeof stGroupHtml === "function") ? stGroupHtml : (id, t, sub, inner)=>section(t, inner);
   el.innerHTML = `
-    ${section("Najczęściej czytani autorzy", shareList(authors))}
-    ${fav.length ? section("Najwyżej oceniani autorzy (min. 2 książki)", `<div class="genre-stats-list">${fav.map(([a,avg,n])=>`<div class="genre-stat-row"><div class="genre-stat-name">${escapeHtml(a)}</div><div class="genre-bar-track"><div class="genre-bar-fill" style="width:${avg*10}%"></div></div><div class="genre-stat-pct">${avg.toFixed(1).replace(".",",")}</div></div>`).join("")}</div>`) : ""}
-    ${section("Gatunki", shareList(genres))}
-    ${section("Wydawnictwa", shareList(publishers, 0, 8))}
-    ${section("Forma", shareList(formats))}
-    ${section("Język", shareList(langs, 0, 6))}
-    ${decades.length ? section("Dekada wydania", shareList(decades, 0, 12)) : ""}
-    ${tags.length ? section("Tagi (wszystkie listy)", shareList(tags, 0, 12)) : ""}
-    ${section("Autorzy w całej bazie", `<div class="muted">${authorsAll.length} różnych autorów · ${all.length} ${pluralBooks(all.length)}</div>`)}`;
+    ${top3("Autorzy", shareList(authors, 0, 50))}
+    ${top3("Gatunki", shareList(genres, 0, 50))}
+    <div class="st-more"><div class="st-more-h">Więcej</div>
+    ${G("bk-form", "Forma i język", "książka · e-book · audiobook", section("Forma", shareList(formats)) + section("Język", shareList(langs, 0, 6)))}
+    ${G("bk-pub", "Wydawnictwa", "najczęściej czytane", section("Wydawnictwa", shareList(publishers, 0, 8)))}
+    ${G("bk-other", "Inne", "najwyżej oceniani · dekady · autorzy w bazie",
+      (fav.length ? section("Najwyżej oceniani autorzy (min. 2 książki)", `<div class="genre-stats-list">${fav.map(([a,avg,n])=>`<div class="genre-stat-row"><div class="genre-stat-name">${escapeHtml(a)}</div><div class="genre-bar-track"><div class="genre-bar-fill" style="width:${avg*10}%"></div></div><div class="genre-stat-pct">${avg.toFixed(1).replace(".",",")}</div></div>`).join("")}</div>`) : "")
+      + (decades.length ? section("Dekada wydania", shareList(decades, 0, 12)) : "")
+      + (tags.length ? section("Tagi (wszystkie listy)", shareList(tags, 0, 12)) : "")
+      + section("Autorzy w całej bazie", `<div class="muted">${authorsAll.length} różnych autorów · ${all.length} ${pluralBooks(all.length)}</div>`))}
+    </div>`;
+  if (typeof stUpdateAllLinks === "function") stUpdateAllLinks(el);
 }
 
 async function setGoalDialog(year){
