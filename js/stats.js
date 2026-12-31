@@ -203,17 +203,22 @@ function renderGeneralTiles(s){
       <div class="st-bar"><span class="st-bs" style="width:${serPct}%"></span><span class="st-bm" style="width:${100-serPct}%"></span></div>
       <div class="st-leg"><span><i class="st-dot st-ds"></i>Seriale ${fmtNum(Math.round(s.episodesMinutes/60))} h</span><span><i class="st-dot st-dm"></i>Filmy ${fmtNum(Math.round(s.moviesMinutes/60))} h</span></div>
 </div>
-    <div class="st-t st-w st-card st-todo"><small>Do obejrzenia <button type="button" class="st-link" data-todo-more>szczegóły ›</button></small>
-      <div class="st-todo-r"><div><b class="st-plain">${esc(fmtDaysOnly(t.total))}</b><span>${fmtNum(t.watching.count + t.plannedSeries.count)} odc. · ${fmtNum(t.movies.count)} ${polishPlural(t.movies.count,"film","filmy","filmów")}</span></div><div class="st-cu">${catchRight}</div></div>
-      <div class="st-todo-d" hidden><div class="st-l">${lines([
-        `Odcinki w Oglądanych: ${fmtNum(t.watching.count)} odc. · ${esc(formatHoursShort(t.watching.minutes))}`,
-        `Seriale w Planowanych: ${fmtNum(t.plannedSeries.count)} odc. · ${esc(formatHoursShort(t.plannedSeries.minutes))}`,
-        `Filmy w Planowanych: ${fmtNum(t.movies.count)} ${polishPlural(t.movies.count,"film","filmy","filmów")} · ${esc(formatHoursShort(t.movies.minutes))}`,
-        `Razem: ${esc(fmtDaysHours(t.total))}`,
-        c.done || c.unknown ? "" : `Zaległe ${fmtNum(c.backlog)} odc. nadgonisz za ${fmtNum(c.days)} ${plDays(c.days)}`])}</div>
-      ${t.estimated ? `<div class="st-note">Dla ${fmtNum(t.estimated)} pozycji bez czasu trwania przyjęto średni czas.</div>` : ""}</div></div>`;
-  const more = box.querySelector("[data-todo-more]");
-  if (more) more.addEventListener("click", ()=>{ const d = more.closest(".st-todo").querySelector(".st-todo-d"); d.hidden = !d.hidden; more.textContent = d.hidden ? "szczegóły ›" : "zwiń ‹"; });
+    ${(()=>{
+      // „Do obejrzenia” – wszystko widoczne od razu, bez rozwijania
+      const tot = Math.max(1, t.watching.minutes + t.plannedSeries.minutes + t.movies.minutes);
+      const w = (m)=>(m/tot*100).toFixed(1);
+      const row = (cls, lbl, cnt, min)=>`<div class="st-td-row"><i class="st-dot ${cls}"></i><span>${lbl}</span><em>${cnt}</em><b>${esc(formatHoursShort(min))}</b></div>`;
+      const catchTxt = c.done ? "Zaległe odcinki nadgonione!" : c.unknown ? `${fmtNum(c.backlog)} zaległych odc. · brak danych o tempie`
+        : `Zaległe odcinki nadgonisz ok. <b>${esc(c.dateText)}</b> (za ${fmtNum(c.days)} ${plDays(c.days)})`;
+      return `<div class="st-t st-w st-card st-todo"><small>Do obejrzenia</small>
+        <b class="st-plain">${esc(fmtDaysHours(t.total))}</b>
+        <div class="st-bar st-td-bar"><span class="st-td-a" style="width:${w(t.watching.minutes)}%"></span><span class="st-td-b" style="width:${w(t.plannedSeries.minutes)}%"></span><span class="st-td-c" style="width:${w(t.movies.minutes)}%"></span></div>
+        ${row("st-td-a", "Odcinki w Oglądanych", `${fmtNum(t.watching.count)} odc.`, t.watching.minutes)}
+        ${row("st-td-b", "Seriale w Planowanych", `${fmtNum(t.plannedSeries.count)} odc.`, t.plannedSeries.minutes)}
+        ${row("st-td-c", "Filmy w Planowanych", `${fmtNum(t.movies.count)} ${polishPlural(t.movies.count,"film","filmy","filmów")}`, t.movies.minutes)}
+        <div class="st-td-foot">${catchTxt}</div>
+        ${t.estimated ? `<div class="st-note">Dla ${fmtNum(t.estimated)} pozycji bez czasu trwania przyjęto średni czas.</div>` : ""}</div>`;
+    })()}`;
 }
 
 // Zbiera wpisy {ts, duration} obejrzenia filmów albo odcinków (ts = timestamp
