@@ -143,8 +143,8 @@ function findItemByTmdbId(type, tmdbId){
 // Otwiera okno dodawania nowej pozycji, wstępnie wypełnione danymi z
 // wyniku wyszukiwania/rekomendacji TMDb (poster, opis, obsada itd. zostaną
 // pobrane automatycznie tak samo jak przy wybraniu podpowiedzi w polu tytułu).
-async function addItemFromTmdb(type, hit){
-  const result = await openItemDialog({item:null, itemType:type, prefillTmdb:hit});
+async function addItemFromTmdb(type, hit, preset){
+  const result = await openItemDialog({item:null, itemType:type, prefillTmdb:hit, preset});
   if (result) {
     db.items.push(result);
     setDirty(true);
@@ -290,7 +290,7 @@ function openViewDialog(idOrItem, opts){
       <div class="modal-footer">
         <button class="btn secondary" id="close-view-btn">Zamknij</button>
         ${(!readOnly && !preview) ? '<button class="btn" id="edit-from-view-btn">Edytuj</button>' : ''}
-        ${preview ? '<button class="btn" id="add-from-view-btn">Dodaj do bazy</button>' : '<button class="btn danger" id="delete-from-view-btn">Usuń</button>'}
+        ${preview ? '<button class="btn" id="add-from-view-btn">Dodaj</button>' : '<button class="btn danger" id="delete-from-view-btn">Usuń</button>'}
       </div>
     `, {wide:true});
 
@@ -936,8 +936,14 @@ function openViewDialog(idOrItem, opts){
     overlay.querySelector("#close-view-btn").addEventListener("click", ()=>finish(null));
     if (preview) {
       overlay.querySelector("#add-from-view-btn").addEventListener("click", async ()=>{
+        let preset = opts.addPreset;
+        if (opts.askStatus) {
+          const st = await opts.askStatus();
+          if (!st) return;
+          preset = {...(preset||{}), status: st};
+        }
         finish(null);
-        await addItemFromTmdb(opts.tmdbType || type, opts.tmdbHit);
+        await addItemFromTmdb(opts.tmdbType || type, opts.tmdbHit, preset);
       });
     } else {
       overlay.querySelector("#delete-from-view-btn").addEventListener("click", async ()=>{
@@ -966,7 +972,7 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
     const noTmdb = isNew ? !!(preset && preset.manual) : !!(item && item.no_tmdb);
     let innerTab = "basic";
 
-    const statusChoices = [...TYPE_STATUS_ORDER[type].filter(s=>s!==STATUS_PLANNED && s!==STATUS_UPCOMING && s!==STATUS_AVAILABLE), STATUS_PLANNED];
+    const statusChoices = [...TYPE_STATUS_ORDER[type].filter(s=>s!==STATUS_PLANNED && s!==STATUS_UPCOMING && s!==STATUS_AVAILABLE && s!==STATUS_RECOMMENDED), STATUS_PLANNED];
     const statusOptions = statusChoices.map(s=>STATUS_LABELS[s]);
     const defaultStatus = STATUS_LABELS[statusChoices[0]];
 

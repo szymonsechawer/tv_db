@@ -22,7 +22,7 @@ function migrateItems(items){
     if (item.type !== TYPE_MOVIE && item.type !== TYPE_SERIES) {
       item.type = item.seasons ? TYPE_SERIES : TYPE_MOVIE;
     }
-    if (!(item.status in STATUS_LABELS) || item.status === STATUS_AVAILABLE) item.status = item.type === TYPE_MOVIE ? STATUS_PLANNED : STATUS_WATCHING;
+    if (!(item.status in STATUS_LABELS) || item.status === STATUS_AVAILABLE || item.status === STATUS_RECOMMENDED) item.status = item.type === TYPE_MOVIE ? STATUS_PLANNED : STATUS_WATCHING;
     if (item.type === TYPE_MOVIE && item.status !== STATUS_PLANNED && !TYPE_STATUS_ORDER[TYPE_MOVIE].includes(item.status)) {
       item.status = STATUS_WATCHED;
     }
