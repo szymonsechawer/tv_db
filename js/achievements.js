@@ -163,9 +163,9 @@ function achDefs(M){
   // Filmy i seriale
   add("count","movies","Filmy",achMult(achSteps([10], 10, 100), 500, 10000), M.movies, n=>achPl(n,"film","filmy","filmów"));
   add("count","eps","Odcinki",achMult([10,50,100,250,500], 500, 10000), M.episodes, n=>achPl(n,"odcinek","odcinki","odcinków"));
-  add("count","sdone","Seriale",achSteps([5,10,25,50,75,100], 50, 1000), M.seriesDone, n=>"zakończonych seriali");
+  add("count","sdone","Seriale",achSteps(achSteps([5,10,25,50,75,100], 50, 500), 100, 1000), M.seriesDone, n=>"zakończonych seriali");
   add("count","sstart","Seriale",[1,5,10,25,50,75,100,150,200,250,300,400,500,750,1000], M.seriesStarted, n=>"rozpoczętych seriali");
-  add("count","seasons","Sezony",achSteps([10,25,50,75,100], 100, 10000), M.seasons, n=>"pełnych sezonów");
+  add("count","seasons","Sezony",achMult(achSteps([10,25,50,75,100], 100, 1000), 500, 10000), M.seasons, n=>"pełnych sezonów");
   add("count","long","Długi serial",[50,100,200,300,500,1000], M.longSeries, n=>"odc. w jednym serialu");
   add("count","m3h","Długie filmy",[1,5,10,25,50], M.mov3h, n=>"filmów ponad 3 h");
   add("count","mshort","Krótkie filmy",[10,25,50,100,250,500], M.movShort, n=>"filmów do 90 min");
@@ -260,6 +260,16 @@ function renderAchievementsTab(){
   const cur = opts.find(o=>o.k===activeAchCat) || opts[0];
   let body = "";
   const section = (title, arr)=>arr.length ? `<div class="ach-sec">${escapeHtml(title)} <span>${arr.filter(a=>a.done).length} / ${arr.length}</span></div><div class="ach-grid ach-grid3">${arr.map(achTile).join("")}</div>` : "";
+  // kategoria podzielona na osobne ramki (np. „Obejrzane filmy”, „Godziny filmów”)
+  const ACH_BOX = {movies:"Obejrzane filmy", hmov:"Godziny filmów", eps:"Obejrzane odcinki", sdone:"Zakończone seriale", seasons:"Pełne sezony", hser:"Godziny seriali", days:"Dni przed ekranem"};
+  const boxed = (title, arr)=>{
+    if (!arr.length) return "";
+    const keys = [...new Set(arr.map(a=>a.id.replace(/-\d+$/, "")))];
+    return `<div class="ach-sec">${escapeHtml(title)} <span>${arr.filter(a=>a.done).length} / ${arr.length}</span></div>` + keys.map(k=>{
+      const g = arr.filter(a=>a.id.replace(/-\d+$/, "") === k);
+      return `<div class="ach-box"><div class="ach-box-h">${escapeHtml(ACH_BOX[k] || g[0].group)}<span>${g.filter(a=>a.done).length} / ${g.length}</span></div><div class="ach-grid ach-grid3">${g.map(achTile).join("")}</div></div>`;
+    }).join("");
+  };
   if (activeAchCat === "next") {
     const next = [];
     const seen = new Set();
@@ -267,11 +277,11 @@ function renderAchievementsTab(){
     next.sort((a,b)=>b.have/b.need - a.have/a.need);
     body = section("Najbliższe do zdobycia", next.slice(0, 30));
   } else if (activeAchCat === "done") {
-    body = ACH_CATS.map(([k,l])=>section(l, list.filter(a=>a.cat===k && a.done))).join("");
+    body = ACH_CATS.map(([k,l])=>boxed(l, list.filter(a=>a.cat===k && a.done))).join("");
     if (!done) body = `<div class="fl-note">Jeszcze nic nie zdobyto.</div>`;
   } else {
     const cats = activeAchCat === "all" ? ACH_CATS : ACH_CATS.filter(([k])=>k===activeAchCat);
-    body = cats.map(([k,l])=>section(l, list.filter(a=>a.cat===k))).join("");
+    body = cats.map(([k,l])=>boxed(l, list.filter(a=>a.cat===k))).join("");
   }
   box.innerHTML = `
     <div class="fl-sum"><div class="fl-big">${fmtNum(done)}<span> / ${fmtNum(list.length)}</span></div><div class="fl-sub">zdobytych osiągnięć</div><div class="fl-bar"><i style="width:${(done/list.length*100).toFixed(1)}%"></i></div></div>
@@ -295,7 +305,7 @@ function renderAchievementsTab(){
 }
 
 // ---- Nowe osiągnięcie: okienko ----
-const ACH_VERSION = 7;
+const ACH_VERSION = 8;
 let _achT = null;
 function checkNewAchievements(){
   clearTimeout(_achT);
