@@ -1740,3 +1740,24 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 .st-td-foot b{color:var(--text-light);}
 .st-t .st-td-row b,.st-t .st-td-foot b{display:inline;font-size:inherit;line-height:inherit;margin:0;}
 .st-t .st-td-row b{font-size:13.5px;}
+/* Osiągnięcia */
+.ach-card h3{display:flex;align-items:baseline;gap:8px;}
+.ach-cnt{font-size:11px;color:var(--text-muted);font-weight:700;letter-spacing:0;text-transform:none;}
+.ach-card .ach-all{margin-left:auto;background:none;border:0;padding:0;color:#3b8fd9;font:inherit;font-size:12px;font-weight:700;text-transform:none;letter-spacing:0;cursor:pointer;}
+.ach-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.ach-card .ach-full{display:none;}
+.ach-card.ach-open .ach-full{display:grid;}
+.ach-card.ach-open .ach-short{display:none;}
+.ach{background:var(--bg-medium);border-radius:12px;padding:9px 4px 8px;text-align:center;min-width:0;opacity:.45;}
+.ach.on{opacity:1;box-shadow:inset 0 0 0 1px rgba(224,164,60,.55);}
+.ach-g{font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ach b{display:block;font-size:16px;font-weight:800;color:var(--text-light);margin-top:2px;}
+.ach.on b{color:#e0a43c;}
+.ach small{display:block;font-size:10.5px;color:var(--text-muted);line-height:1.2;margin-top:1px;}
+.ach-p{height:4px;background:rgba(127,127,127,.25);border-radius:2px;margin:6px 6px 0;overflow:hidden;}
+.ach-p i{display:block;height:100%;background:#3b8fd9;}
+.ach-h{font-size:9.5px;color:var(--text-muted);margin-top:3px;}
+.ach-pop{grid-template-columns:repeat(auto-fit,minmax(90px,1fr));margin:4px 0 12px;}
+.ach-pop .ach{padding:14px 6px;}
+.ach-pop .ach b{font-size:26px;}
+.ach-pop .ach small{font-size:12px;}
