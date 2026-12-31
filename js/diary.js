@@ -127,21 +127,52 @@ function renderDiaryTab(){
   const tb = box.querySelector("#dz-today");
   if (tb) tb.addEventListener("click", ()=>{ dzYear = curY; dzMonth = curM; renderDiaryTab(); });
   box.querySelector("#dz-pick").addEventListener("click", ()=>dzPickMonth(all));
-  box.querySelectorAll(".dz-d[data-d]").forEach(b=>b.addEventListener("click", ()=>dzOpenDay(+b.dataset.d, byDay[+b.dataset.d])));
+  box.querySelectorAll(".dz-d[data-d]").forEach(b=>b.addEventListener("click", ()=>dzOpenDay(+b.dataset.d)));
 }
 
-// Okno dnia: lista bez okładek; tytuł → okno informacji
-function dzOpenDay(d, list){
-  const groups = dzDayGroups(list);
-  const mins = list.reduce((a,x)=>a + x.min, 0);
-  const wd = DZ_WD[new Date(dzYear, dzMonth, d).getDay()];
-  const ov = openOverlay(`<div class="modal-header dz-mh"><span>${d} ${DZ_MONTHS_GEN[dzMonth]} · ${wd}</span><small>${dzFmt(mins)}</small></div>
-    <div class="modal-body dz-day">${groups.map(g=>`<button type="button" class="dz-row" data-id="${escapeHtml(g.item.id)}"><span class="t"><b>${escapeHtml(g.item.title)}</b><small>${g.kind === "mov" ? "Film" : "Serial"}</small></span><em><span>${dzFmt(g.min)}</span>${g.kind === "ep" ? `<small>${g.n} odc.</small>` : ""}</em></button>`).join("")}</div>
-    <div class="modal-footer"><button class="btn" id="dz-close">Zamknij</button></div>`);
+// Okno dnia: lista bez okładek; tytuł → okno informacji.
+// Przesunięcie palcem w lewo/prawo → następny/poprzedni dzień z oglądaniem.
+function dzOpenDay(d){
+  const all = dzEntries();
+  const byKey = {};
+  for (const x of all) (byKey[dayKeyLocal(x.ts)] ||= []).push(x);
+  const keys = Object.keys(byKey).sort();
+  let key = `${dzYear}-${String(dzMonth+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+  const ov = openOverlay(`<div class="modal-header dz-mh"></div><div class="modal-body dz-day"></div>
+    <div class="modal-footer dz-mf"><button class="btn secondary dz-pd" aria-label="Poprzedni dzień">‹</button><button class="btn" id="dz-close">Zamknij</button><button class="btn secondary dz-nd" aria-label="Następny dzień">›</button></div>`);
+  const head = ov.querySelector(".dz-mh"), body = ov.querySelector(".dz-day");
+  const pb = ov.querySelector(".dz-pd"), nb = ov.querySelector(".dz-nd");
+  const draw = (dir)=>{
+    const list = byKey[key] || [];
+    const [y, m, dd] = key.split("-").map(Number);
+    const groups = dzDayGroups(list);
+    const mins = list.reduce((a,x)=>a + x.min, 0);
+    head.innerHTML = `<span>${dd} ${DZ_MONTHS_GEN[m-1]}${y !== new Date().getFullYear() ? ` ${y}` : ""} · ${DZ_WD[new Date(y, m-1, dd).getDay()]}</span><small>${dzFmt(mins)}</small>`;
+    body.innerHTML = groups.map(g=>`<button type="button" class="dz-row" data-id="${escapeHtml(g.item.id)}"><span class="t"><b>${escapeHtml(g.item.title)}</b><small>${g.kind === "mov" ? "Film" : "Serial"}</small></span><em><span>${dzFmt(g.min)}</span>${g.kind === "ep" ? `<small>${g.n} odc.</small>` : ""}</em></button>`).join("");
+    body.querySelectorAll(".dz-row").forEach(r=>r.addEventListener("click", ()=>{ close(); setTimeout(()=>openViewDialog(r.dataset.id), 120); }));
+    const i = keys.indexOf(key);
+    pb.disabled = i <= 0; nb.disabled = i < 0 || i >= keys.length - 1;
+    if (dir) { body.classList.remove("dz-in-r", "dz-in-l"); void body.offsetWidth; body.classList.add(dir > 0 ? "dz-in-r" : "dz-in-l"); }
+    // kalendarz pod spodem idzie za oknem, gdy zmieni się miesiąc
+    if (y !== dzYear || m-1 !== dzMonth) { dzYear = y; dzMonth = m-1; renderDiaryTab(); }
+  };
+  const step = (dir)=>{ const i = keys.indexOf(key) + dir; if (i < 0 || i >= keys.length) return; key = keys[i]; draw(dir); };
   const close = ()=>closeOverlay(ov);
   ov.querySelector("#dz-close").addEventListener("click", close);
+  pb.addEventListener("click", ()=>step(-1));
+  nb.addEventListener("click", ()=>step(1));
   ov.addEventListener("click", (e)=>{ if (e.target === ov) close(); });
-  ov.querySelectorAll(".dz-row").forEach(r=>r.addEventListener("click", ()=>{ close(); setTimeout(()=>openViewDialog(r.dataset.id), 120); }));
+  const modal = ov.querySelector(".modal") || ov;
+  let sx = null, sy = null;
+  modal.addEventListener("touchstart", (e)=>{ const t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, {passive:true});
+  modal.addEventListener("touchend", (e)=>{
+    if (sx == null) return;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    sx = null;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+    step(dx < 0 ? 1 : -1);
+  }, {passive:true});
+  draw(0);
 }
 
 // Szybki wybór miesiąca i roku (z liczbą obejrzeń)
