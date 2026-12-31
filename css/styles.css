@@ -1858,3 +1858,14 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 .dz-mf button:disabled{opacity:.3;}
 /* Dziennik: „Wróć do dziś” – biała obwódka, szary napis */
 .dz-today{border:1.5px solid rgba(255,255,255,.85);background:var(--bg-entry);color:var(--text-muted);}
+
+/* Polecane */
+body.menu-mode.on-rec #button-bar-sort-row{display:none !important;}
+.rc-seg{margin:4px 0 6px;}
+.rc-note{font-size:12px;color:var(--text-muted);margin:0 2px 8px;}
+.rc-card{position:relative;}
+.rc-n{flex:none;width:20px;text-align:center;font-weight:800;font-size:15px;color:var(--text-muted);}
+.rc-star{color:#e0a43c;font-weight:800;}
+.rc-why{font-size:12px;}
+.rc-add{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:#3b8fd9;color:#fff;font-size:22px;font-weight:700;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 0 2px;}
+.rc-refresh{border:1px solid var(--border);background:none;color:var(--text-light);border-radius:8px;padding:4px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;}

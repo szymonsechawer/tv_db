@@ -4,7 +4,7 @@
 
 const APP_VERSION = "1.8";
 // Wersja aplikacji pokazywana w prawym dolnym rogu (taka sama jak w service-worker.js).
-const APP_BUILD = "4.29";
+const APP_BUILD = "4.30";
 const DEFAULT_DB_FILENAME = "tv_book_db.json";
 const STORAGE_KEY = "tv_db_data";
 const STORAGE_NAME_KEY = "tv_db_filename";
@@ -32,9 +32,12 @@ const TYPE_LABELS = {[TYPE_MOVIE]:"Filmy", [TYPE_SERIES]:"Seriale"};
 // wypożyczalni online (pseudo-status – żaden film nie ma go zapisanego)
 const STATUS_AVAILABLE = "available";
 STATUS_LABELS[STATUS_AVAILABLE] = "Nowości";
+// Polecane: 10 najwyżej ocenianych / polecanych z TMDb (pseudo-status)
+const STATUS_RECOMMENDED = "recommended";
+STATUS_LABELS[STATUS_RECOMMENDED] = "Polecane";
 const TYPE_STATUS_ORDER = {
-  [TYPE_MOVIE]: [STATUS_WATCHED, STATUS_AVAILABLE, STATUS_PLANNED],
-  [TYPE_SERIES]: [STATUS_WATCHING, STATUS_WATCHED, STATUS_UPCOMING, STATUS_PLANNED],
+  [TYPE_MOVIE]: [STATUS_WATCHED, STATUS_AVAILABLE, STATUS_PLANNED, STATUS_RECOMMENDED],
+  [TYPE_SERIES]: [STATUS_WATCHING, STATUS_WATCHED, STATUS_UPCOMING, STATUS_PLANNED, STATUS_RECOMMENDED],
 };
 
 const MIN_PER_HOUR = 60;

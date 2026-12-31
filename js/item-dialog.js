@@ -143,8 +143,8 @@ function findItemByTmdbId(type, tmdbId){
 // Otwiera okno dodawania nowej pozycji, wstępnie wypełnione danymi z
 // wyniku wyszukiwania/rekomendacji TMDb (poster, opis, obsada itd. zostaną
 // pobrane automatycznie tak samo jak przy wybraniu podpowiedzi w polu tytułu).
-async function addItemFromTmdb(type, hit){
-  const result = await openItemDialog({item:null, itemType:type, prefillTmdb:hit});
+async function addItemFromTmdb(type, hit, preset){
+  const result = await openItemDialog({item:null, itemType:type, prefillTmdb:hit, preset});
   if (result) {
     db.items.push(result);
     setDirty(true);
@@ -966,7 +966,7 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
     const noTmdb = isNew ? !!(preset && preset.manual) : !!(item && item.no_tmdb);
     let innerTab = "basic";
 
-    const statusChoices = [...TYPE_STATUS_ORDER[type].filter(s=>s!==STATUS_PLANNED && s!==STATUS_UPCOMING && s!==STATUS_AVAILABLE), STATUS_PLANNED];
+    const statusChoices = [...TYPE_STATUS_ORDER[type].filter(s=>s!==STATUS_PLANNED && s!==STATUS_UPCOMING && s!==STATUS_AVAILABLE && s!==STATUS_RECOMMENDED), STATUS_PLANNED];
     const statusOptions = statusChoices.map(s=>STATUS_LABELS[s]);
     const defaultStatus = STATUS_LABELS[statusChoices[0]];
 

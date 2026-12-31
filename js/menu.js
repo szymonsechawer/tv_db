@@ -27,6 +27,7 @@
 
   function countFor(type, status){
     if (status === STATUS_UPCOMING) return (db.upcoming||[]).filter(e=>daysUntil(e.air_date)!==null).length;
+    if (status === STATUS_RECOMMENDED) return null;
     if (status === STATUS_AVAILABLE) return (typeof movieNewRows === "function") ? movieNewRows().length : 0;
     return db.items.filter(i=>i.type===type && (i.status||STATUS_WATCHING)===status).length;
   }
@@ -106,6 +107,7 @@
     const onUp = activeMain===TYPE_SERIES && activeStatus[TYPE_SERIES]===STATUS_UPCOMING;
     const onMovieNew = activeMain===TYPE_MOVIE && activeStatus[TYPE_MOVIE]===STATUS_AVAILABLE;
     document.body.classList.toggle("on-upcoming", onUp || onMovieNew);
+    document.body.classList.toggle("on-rec", (activeMain===TYPE_MOVIE || activeMain===TYPE_SERIES) && activeStatus[activeMain]===STATUS_RECOMMENDED);
     document.body.classList.toggle("on-upcoming-seasons", onUp && upcomingMode!=="episodes");
     const chkBtn = document.getElementById("btn-check");
     if (chkBtn && !chkBtn.disabled) {

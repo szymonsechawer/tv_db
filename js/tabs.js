@@ -88,7 +88,8 @@ function updateCheckButtonVisibility(){
   }
   const sortRow = document.getElementById("button-bar-sort-row");
   if (sortRow) {
-    const showSort = activeMain===TYPE_MOVIE || activeMain===TYPE_SERIES || activeMain==="books";
+    const onRec = (activeMain===TYPE_MOVIE || activeMain===TYPE_SERIES) && activeStatus[activeMain]===STATUS_RECOMMENDED;
+    const showSort = !onRec && (activeMain===TYPE_MOVIE || activeMain===TYPE_SERIES || activeMain==="books");
     sortRow.style.display = showSort ? "" : "none";
   }
   if (typeof updateFilterButton === "function") updateFilterButton();
