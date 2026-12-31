@@ -1850,3 +1850,9 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 .dz-card.dz-in-l{animation:dzInL .22s ease-out;}
 @keyframes dzInR{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}
 @keyframes dzInL{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
+.dz-day.dz-in-r{animation:dzInR .2s ease-out;}
+.dz-day.dz-in-l{animation:dzInL .2s ease-out;}
+.dz-mf{display:flex;gap:8px;}
+.dz-mf .dz-pd,.dz-mf .dz-nd{width:48px;flex:none;font-size:20px;padding:0;}
+.dz-mf #dz-close{flex:1;}
+.dz-mf button:disabled{opacity:.3;}
