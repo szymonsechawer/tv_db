@@ -1710,3 +1710,19 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 .st-grp-body h3.st-h-dup .st-all{font-size:12px;}
 .st-grp-body h3.st-h-dup:not(:has(.st-all:not([hidden]))){display:none !important;}
 .st-more{margin-top:0;}
+/* Wykres kołowy: gatunki i kraje */
+.st-pie{display:flex;align-items:center;gap:14px;}
+.st-pie-svg{width:128px;height:128px;flex:none;}
+.st-pie-n{font-size:7px;font-weight:800;fill:var(--text-light);}
+.st-pie-w{font-size:3.6px;fill:var(--text-muted);}
+.st-pie-leg{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;font-size:13.5px;}
+.st-pie-leg div{display:flex;align-items:center;gap:8px;min-width:0;}
+.st-pie-leg i{width:10px;height:10px;border-radius:3px;flex:none;}
+.st-pie-leg span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.st-pie-leg b{font-weight:700;}
+/* lista pozioma dopiero po „wszystkie ›” (wtedy znika koło) */
+.st-pie-card:not(.st-exp) > .genre-stats-list,
+.st-pie-card .st-segb:not(.st-exp) .genre-stats-list{display:none !important;}
+.st-pie-card.st-exp > .st-pie,
+.st-pie-card .st-segb.st-exp > .st-pie{display:none;}
+#pane-stats-series > .st-todo{margin-bottom:8px;}
