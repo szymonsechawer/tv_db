@@ -174,7 +174,7 @@ function stLayoutPane(kind){
   const rateCard = stSegCardEl(`rate-${kind}`, "Oceny i wiek", [
     {label:"Oceny", nodes:[byT("Rozkład ocen")]}, {label:"Wiek", nodes:[byT("Grupy wiekowe")]}]);
   const ppl = (f)=>stSecOf(`stat-${f}-${kind}-list`);
-  const peopleCard = stSegCardEl(`ppl-${kind}`, "Ludzie", [
+  const peopleCard = stSegCardEl(`ppl-${kind}`, "Ludzie i Wytwórnie", [
     {label: kind === "series" ? "Twórcy" : "Reżyserzy", nodes:[ppl("creators")]}, {label:"Obsada", nodes:[ppl("cast")]}, {label:"Wytwórnie", nodes:[ppl("companies")]}], true);
   let itemNodes;
   if (kind === "series") {

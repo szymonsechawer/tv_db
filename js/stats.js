@@ -103,9 +103,8 @@ function renderPaneTiles(kind){
   if (isMov) {
     const durs = db.items.filter(i=>i.type===TYPE_MOVIE && i.status===STATUS_WATCHED && i.duration>0).map(i=>i.duration);
     const avgD = durs.length ? Math.round(durs.reduce((a,b)=>a+b,0)/durs.length) : 0;
-    const am = computeAverageStats("movies");
     tiles = t4(fmtNum(yearTotal), `${polishPlural(yearTotal,"film","filmy","filmów")} w tym roku`)
-      + t4(am.hasData ? comma(am.perMonth) : "—", "filmu miesięcznie")
+      + (()=>{ const w = computeRecentPerDay("movies", 7); return t4(fmtNum(w.count), `${polishPlural(w.count,"film","filmy","filmów")} · ostatnie 7 dni`); })()
       + t4(r ? r.avg.toFixed(1).replace(".", ",") : "—", "średnia ocena")
       + t4(avgD ? escapeHtml(fmtSpanShort(avgD)) : "—", "średni czas filmu");
   } else {
