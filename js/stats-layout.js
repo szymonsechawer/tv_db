@@ -234,7 +234,7 @@ function stLayoutAll(){
   stLayoutPane("movies");
 }
 
-// ---- Wykres kołowy (gatunki, kraje): top 5 + „Inne”; lista pozioma po „wszystkie ›” ----
+// ---- Wykres kołowy (gatunki, kraje): top 3 + „Inne”; lista pozioma po „wszystkie ›” ----
 const ST_PIE_COLORS = {
   series: ["#e0a43c","#3b8fd9","#6fb2ec","#2a6aa8","#a9d0f2"],
   movies: ["#e0a43c","#4cc06e","#85d99c","#2f8a4c","#bfe9c9"],
@@ -245,11 +245,11 @@ function stPie(host, kind, what){
   const rows = [...host.querySelectorAll(".genre-stats-list > .genre-stat-row")];
   if (!rows.length) return;
   const all = rows.map(r=>({name:(r.querySelector(".genre-stat-name")?.textContent || "").trim(), pct: parseFloat(String(r.querySelector(".genre-stat-pct")?.textContent || "0").replace(",", ".").replace(/[^\d.]/g,"")) || 0}));
-  const top = all.slice(0, 5);
+  const top = all.slice(0, 3);
   const sum = top.reduce((a,x)=>a + x.pct, 0);
   const rest = Math.max(0, 100 - sum);
   const parts = top.map((x,i)=>({...x, c: ST_PIE_COLORS[kind][i]}));
-  if (rest >= 0.5 && all.length > 5) parts.push({name:"Inne", pct: rest, c:"rgba(127,127,127,.45)"});
+  if (rest >= 0.5 && all.length > 3) parts.push({name:"Inne", pct: rest, c:"rgba(127,127,127,.45)"});
   const total = parts.reduce((a,x)=>a + x.pct, 0) || 1;
   // liczba wszystkich pozycji (z przycisku „Pokaż wszystkie (N)” albo z listy)
   const more = host.querySelector(".person-more");
