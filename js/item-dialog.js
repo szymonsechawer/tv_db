@@ -937,7 +937,7 @@ function openViewDialog(idOrItem, opts){
     if (preview) {
       overlay.querySelector("#add-from-view-btn").addEventListener("click", async ()=>{
         finish(null);
-        await addItemFromTmdb(opts.tmdbType || type, opts.tmdbHit);
+        await addItemFromTmdb(opts.tmdbType || type, opts.tmdbHit, opts.addPreset);
       });
     } else {
       overlay.querySelector("#delete-from-view-btn").addEventListener("click", async ()=>{
