@@ -225,7 +225,7 @@ function sxYearCard(entries, year){
       ${stat("c-all", `${sxNum(Math.round(a.min/60))} h`, "łącznie")}
     </div>
     ${a.min ? `<div class="yr-bars">${bars}</div>
-    <div class="yr-leg"><span><i class="yr-e"></i>Seriale ${sxNum(Math.round(a.epMin/60))} h</span><span><i class="yr-m"></i>Filmy ${sxNum(Math.round(a.movMin/60))} h</span><span class="yr-best">Najwięcej: ${SX_MONTHS[best]} (${sxNum(Math.round((ms[best].ep+ms[best].mov)/60))} h)</span></div>` : ""}`;
+    <div class="yr-leg"><span><i class="yr-e"></i>Seriale ${sxNum(Math.round(a.epMin/60))} h</span><span><i class="yr-m"></i>Filmy ${sxNum(Math.round(a.movMin/60))} h</span></div>` : ""}`;
   return `<div class="sx-card yr-card${isCur ? "" : " yr-past"}"><h3>${y} w skrócie</h3>${body}</div>`;
 }
 // Lata, w których cokolwiek obejrzano/przeczytano (od najnowszego)
