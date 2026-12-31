@@ -92,7 +92,6 @@ function renderRecommendedTable(type){
     const year = String((type === TYPE_MOVIE ? r.release_date : r.first_air_date) || "").slice(0, 4);
     const rating = r.vote_average ? formatRating(Math.round(r.vote_average * 10) / 10) : "";
     return `<div class="hm-card hm-mini lc-card rc-card ${type === TYPE_MOVIE ? "hm-mov" : "hm-ser"}" data-idx="${i}">
-      ${lcPoster(r.poster_path)}
       <div class="hm-in"><div class="hm-t">${escapeHtml(title)}</div>${year ? `<div class="hm-s">${escapeHtml(year)}</div>` : ""}</div>
       ${rating ? `<div class="lc-rate">${escapeHtml(rating)}</div>` : ""}</div>`;
   }).join("");
