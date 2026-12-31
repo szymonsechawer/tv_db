@@ -1523,7 +1523,7 @@ function renderStatsMore(){
   el.innerHTML = `
     ${top3("Autorzy", shareList(authors, 0, 50), authorsAll.length ? `${fmtNum(authorsAll.length)} różnych autorów w całej bazie` : "")}
     ${top3("Gatunki", shareList(genres, 0, 50))}
-    <div class="st-more"><div class="st-more-h">Więcej</div>
+    <div class="st-more">
     ${G("bk-form", "Forma i język", "książka · e-book · audiobook", segCard("bk-form", "Forma i język", [["Forma", formats.length ? shareList(formats) : ""], ["Język", langs.length ? shareList(langs, 0, 50) : ""]], true))}
     ${G("bk-pub", "Wydawnictwa", "najczęściej czytane", publishers.length ? top3("Wydawnictwa", shareList(publishers, 0, 50)) : "")}
     ${G("bk-other", "Autorzy i wydania", "najwyżej oceniani · dekady · tagi", segCard("bk-other", "Autorzy i wydania", [["Oceny autorów", favHtml], ["Dekady", decades.length ? shareList(decades, 0, 50) : ""], ["Tagi", tags.length ? shareList(tags, 0, 50) : ""]], true))}

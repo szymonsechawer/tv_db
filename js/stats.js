@@ -199,10 +199,11 @@ function renderGeneralTiles(s){
       ${tile3("st-mov", s.moviesCount, polishPlural(s.moviesCount, "film", "filmy", "filmów"))}
       ${bt ? tile3("st-book", bt.read, polishPlural(bt.read, "książka", "książki", "książek")) : ""}
     </div>
+    <div class="st-t st-w st-t3 st-ser st-eps"><b>${fmtNum(s.episodesWatched)}</b><small>${polishPlural(s.episodesWatched, "obejrzany odcinek", "obejrzane odcinki", "obejrzanych odcinków")}</small></div>
     <div class="st-t st-w st-card"><small>Czas przed ekranem</small><b class="st-plain">${totalDays >= 1 ? `${fmtNum(totalDays)} ${totalDays===1?"dzień":"dni"}` : esc(fmtSpanShort(total))}</b>
       <div class="st-bar"><span class="st-bs" style="width:${serPct}%"></span><span class="st-bm" style="width:${100-serPct}%"></span></div>
       <div class="st-leg"><span><i class="st-dot st-ds"></i>Seriale ${fmtNum(Math.round(s.episodesMinutes/60))} h</span><span><i class="st-dot st-dm"></i>Filmy ${fmtNum(Math.round(s.moviesMinutes/60))} h</span></div>
-      <div class="st-leg st-leg2"><span>${fmtNum(s.episodesWatched)} odcinków · ${fmtNum(s.seriesCount)} zakończonych seriali</span></div></div>
+</div>
     <div class="st-t st-w st-card st-todo"><small>Do obejrzenia <button type="button" class="st-link" data-todo-more>szczegóły ›</button></small>
       <div class="st-todo-r"><div><b class="st-plain">${esc(fmtDaysOnly(t.total))}</b><span>${fmtNum(t.watching.count + t.plannedSeries.count)} odc. · ${fmtNum(t.movies.count)} ${polishPlural(t.movies.count,"film","filmy","filmów")}</span></div><div class="st-cu">${catchRight}</div></div>
       <div class="st-todo-d" hidden><div class="st-l">${lines([

@@ -1709,3 +1709,4 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 .st-grp-body h3.st-h-dup{font-size:0 !important;justify-content:flex-end !important;margin-bottom:6px !important;}
 .st-grp-body h3.st-h-dup .st-all{font-size:12px;}
 .st-grp-body h3.st-h-dup:not(:has(.st-all:not([hidden]))){display:none !important;}
+.st-more{margin-top:0;}

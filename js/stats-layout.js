@@ -31,11 +31,8 @@ function stApplySegs(root){
     });
   });
 }
-function stGroupHtml(id, title, sub, inner){
-  if (!inner) return "";
-  const open = stOpenGroups.has(id);
-  return `<div class="st-grp${open?" open":""}" data-g="${id}"><button type="button" class="st-grp-btn"><span><b>${escapeHtml(title)}</b><small>${escapeHtml(sub||"")}</small></span><i>›</i></button><div class="st-grp-body">${inner}</div></div>`;
-}
+// Dawniej zwijana grupa „Więcej” – teraz karty stoją po prostu jedna pod drugą
+function stGroupHtml(id, title, sub, inner){ return inner || ""; }
 
 // Kliknięcia: przełączniki, grupy „Więcej”, linki „wszystkie ›”
 document.addEventListener("click", (e)=>{
@@ -97,18 +94,8 @@ function stAllLinkInto(h3){
 function stBuildMore(pane, groups){
   let box = pane.querySelector(":scope > .st-more");
   if (!box) { box = document.createElement("div"); box.className = "st-more"; }
-  box.innerHTML = `<div class="st-more-h">Więcej</div>`;
-  for (const g of groups) {
-    const nodes = g.nodes.filter(Boolean);
-    if (!nodes.length) continue;
-    const wrap = document.createElement("div");
-    wrap.innerHTML = stGroupHtml(g.id, g.title, g.sub, " ");
-    const grp = wrap.firstElementChild;
-    const body = grp.querySelector(".st-grp-body");
-    body.textContent = "";
-    nodes.forEach(n=>body.appendChild(n));
-    box.appendChild(grp);
-  }
+  box.textContent = "";
+  for (const g of groups) g.nodes.filter(Boolean).forEach(n=>box.appendChild(n));
   return box;
 }
 // Karta z przełącznikiem: tabs = [{label, nodes}] (puste zakładki pomijane)
@@ -205,7 +192,8 @@ function stLayoutPane(kind){
     itemNodes = [stSegCardEl("dec-movies", "Filmy", [{label:"Dekady", nodes:[byT("Filmy wg dekady premiery")]}, {label:"Długość", nodes:[byT("Długość filmów")]}])];
   }
   const prog = document.getElementById("stat-watch-progress");
-  if (prog) prog.hidden = true;   // powtarza kafelek „postęp”
+  if (prog) prog.style.display = "none";   // powtarza kafelek „postęp”
+  if (sx) sx.style.display = "none";       // potrzebne karty już przeniesione, reszta to powtórki
   const more = stBuildMore(pane, [
     {id:`${kind}-rate`, title:"Oceny i wiek", sub:"rozkład ocen · grupy wiekowe", nodes:[rateCard]},
     {id:`${kind}-items`, title: kind === "series" ? "Seriale" : "Filmy",
