@@ -104,14 +104,14 @@ function renderPaneTiles(kind){
     const durs = db.items.filter(i=>i.type===TYPE_MOVIE && i.status===STATUS_WATCHED && i.duration>0).map(i=>i.duration);
     const avgD = durs.length ? Math.round(durs.reduce((a,b)=>a+b,0)/durs.length) : 0;
     tiles = t4(fmtNum(yearTotal), `${polishPlural(yearTotal,"film","filmy","filmów")} w tym roku`)
-      + (()=>{ const w = computeRecentPerDay("movies", 7); return t4(fmtNum(w.count), `${polishPlural(w.count,"film","filmy","filmów")} · ostatnie 7 dni`); })()
+      + (()=>{ const w = computeRecentPerDay("movies", 7); return t4(w.count ? comma(w.perDay) : "0", "filmu dziennie · średnia z 7 dni"); })()
       + t4(r ? r.avg.toFixed(1).replace(".", ",") : "—", "średnia ocena")
       + t4(avgD ? escapeHtml(fmtSpanShort(avgD)) : "—", "średni czas filmu");
   } else {
     let pw = 0, pt = 0;
     for (const it of db.items) if (it.type === TYPE_SERIES && it.status === STATUS_WATCHING) for (const se of it.seasons||[]) for (const e of se.episodes||[]) { if (e.watched) { pw++; pt++; } else if (!isEpisodeUnaired(e)) pt++; }
     tiles = t4(fmtNum(yearTotal), `${polishPlural(yearTotal,"odcinek","odcinki","odcinków")} w tym roku`)
-      + (()=>{ const w = computeRecentPerDay("episodes", 7); return t4(w.count ? comma(w.perDay) : "0", "odcinka dziennie · ostatnie 7 dni"); })()
+      + (()=>{ const w = computeRecentPerDay("episodes", 7); return t4(w.count ? comma(w.perDay) : "0", "odcinka dziennie · średnia z 7 dni"); })()
       + t4(r ? r.avg.toFixed(1).replace(".", ",") : "—", "średnia ocena")
       + t4(pt ? `${Math.round(pw/pt*100)}%` : "—", "postęp w Oglądanych");
   }
