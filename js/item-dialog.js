@@ -290,7 +290,7 @@ function openViewDialog(idOrItem, opts){
       <div class="modal-footer">
         <button class="btn secondary" id="close-view-btn">Zamknij</button>
         ${(!readOnly && !preview) ? '<button class="btn" id="edit-from-view-btn">Edytuj</button>' : ''}
-        ${preview ? '<button class="btn" id="add-from-view-btn">Dodaj do bazy</button>' : '<button class="btn danger" id="delete-from-view-btn">Usuń</button>'}
+        ${preview ? '<button class="btn" id="add-from-view-btn">Dodaj</button>' : '<button class="btn danger" id="delete-from-view-btn">Usuń</button>'}
       </div>
     `, {wide:true});
 
@@ -936,8 +936,14 @@ function openViewDialog(idOrItem, opts){
     overlay.querySelector("#close-view-btn").addEventListener("click", ()=>finish(null));
     if (preview) {
       overlay.querySelector("#add-from-view-btn").addEventListener("click", async ()=>{
+        let preset = opts.addPreset;
+        if (opts.askStatus) {
+          const st = await opts.askStatus();
+          if (!st) return;
+          preset = {...(preset||{}), status: st};
+        }
         finish(null);
-        await addItemFromTmdb(opts.tmdbType || type, opts.tmdbHit, opts.addPreset);
+        await addItemFromTmdb(opts.tmdbType || type, opts.tmdbHit, preset);
       });
     } else {
       overlay.querySelector("#delete-from-view-btn").addEventListener("click", async ()=>{

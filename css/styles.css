@@ -1862,3 +1862,10 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 /* Polecane */
 body.menu-mode.on-rec #button-bar-sort-row{display:none !important;}
 .rc-refresh{border:1px solid var(--border);background:none;color:var(--text-light);border-radius:8px;padding:4px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;}
+.rc-list{display:flex;flex-direction:column;gap:6px;padding-bottom:4px !important;}
+.rc-list .rc-card{border-left-width:1px;border-left-color:var(--border);padding:4px 12px 4px 6px !important;gap:10px;border-radius:12px;}
+.rc-list .rc-card .hm-po-s{width:31px !important;height:45px !important;border-radius:6px;}
+.rc-list .rc-card .hm-t{font-size:14.5px;}
+.rc-list .rc-card .hm-s{font-size:12px;margin-top:1px;}
+.rc-ask{font-size:15px;margin-bottom:12px;}
+.rc-ask-btns{display:flex;gap:10px;}.rc-ask-btns .btn{flex:1;padding:12px 8px;}

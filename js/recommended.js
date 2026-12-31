@@ -97,7 +97,7 @@ function renderRecommendedTable(type){
       ${rating ? `<div class="lc-rate">${escapeHtml(rating)}</div>` : ""}</div>`;
   }).join("");
   wrap.innerHTML = `<div class="lc-list rc-list">${body}</div>
-    <div class="mn-foot"><span>${data && data.date ? "Zaktualizowano " + escapeHtml(formatDateDMY(data.date)) + " · " : ""}Najwyżej oceniane · Dane: TMDb</span>${getStoredTmdbKey() ? `<button type="button" class="rc-refresh"${busy ? " disabled" : ""}>${busy ? "Odświeżanie…" : "Odśwież"}</button>` : ""}</div>`;
+    <div class="mn-foot"><span>${data && data.date ? "Zaktualizowano " + escapeHtml(formatDateDMY(data.date)) + " · " : ""}TMDb</span>${getStoredTmdbKey() ? `<button type="button" class="rc-refresh"${busy ? " disabled" : ""}>${busy ? "Odświeżanie…" : "Odśwież"}</button>` : ""}</div>`;
   const rf = wrap.querySelector(".rc-refresh");
   if (rf) rf.addEventListener("click", ()=>recRefresh(type, mode, true));
   wrap.querySelectorAll(".hm-po img").forEach(img=>img.addEventListener("error", ()=>img.remove()));
@@ -119,5 +119,19 @@ function recOpenPreview(type, r){
   const previewItem = {id: "preview:" + type + ":" + r.id, type, title, original_title: orig && orig !== title ? orig : "",
     premiere_date: year, poster_path: r.poster_path || null, tmdb_id: r.id, tmdb_rating: r.vote_average || 0, tmdb_votes: r.vote_count || 0,
     description: r.overview || "", tags: [], rating: 0, seasons: []};
-  return openViewDialog(previewItem, {preview: true, tmdbHit: r, tmdbType: type, addPreset: {status: STATUS_PLANNED}});
+  return openViewDialog(previewItem, {preview: true, tmdbHit: r, tmdbType: type, askStatus: ()=>recAskStatus(type, title)});
+}
+
+// Pytanie: do której listy dodać (Filmy: Zakończone/Planowane, Seriale: Oglądane/Planowane)
+function recAskStatus(type, title){
+  const first = type === TYPE_MOVIE ? STATUS_WATCHED : STATUS_WATCHING;
+  return new Promise(resolve=>{
+    const ov = openOverlay(`<div class="modal-header">Dodaj</div>
+      <div class="modal-body"><div class="rc-ask">Gdzie dodać „${escapeHtml(title)}”?</div>
+        <div class="rc-ask-btns"><button class="btn" data-st="${first}">${escapeHtml(STATUS_LABELS[first])}</button><button class="btn" data-st="${STATUS_PLANNED}">${escapeHtml(STATUS_LABELS[STATUS_PLANNED])}</button></div></div>
+      <div class="modal-footer"><button class="btn secondary" id="rc-ask-cancel">Anuluj</button></div>`);
+    const done = (v)=>{ closeOverlay(ov); resolve(v); };
+    ov.querySelectorAll("[data-st]").forEach(b=>b.addEventListener("click", ()=>done(b.dataset.st)));
+    ov.querySelector("#rc-ask-cancel").addEventListener("click", ()=>done(null));
+  });
 }
