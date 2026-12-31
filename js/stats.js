@@ -104,7 +104,7 @@ function renderPaneTiles(kind){
     const durs = db.items.filter(i=>i.type===TYPE_MOVIE && i.status===STATUS_WATCHED && i.duration>0).map(i=>i.duration);
     const avgD = durs.length ? Math.round(durs.reduce((a,b)=>a+b,0)/durs.length) : 0;
     tiles = t4(fmtNum(yearTotal), `${polishPlural(yearTotal,"film","filmy","filmów")} w tym roku`)
-      + (()=>{ const w = computeRecentPerDay("movies", 7); return t4(w.count ? comma(w.perDay) : "0", "filmu dziennie · średnia z 7 dni"); })()
+      + (()=>{ const w = computeRecentPerDay("movies", 30); return t4(w.count ? comma(w.perDay) : "0", "filmu dziennie · średnia z 30 dni"); })()
       + t4(r ? r.avg.toFixed(1).replace(".", ",") : "—", "średnia ocena")
       + t4(avgD ? escapeHtml(fmtSpanShort(avgD)) : "—", "średni czas filmu");
   } else {
