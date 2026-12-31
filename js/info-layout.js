@@ -444,7 +444,7 @@ function applyNewInfoLayout(overlay, ctx){
     hero.innerHTML = `
       <div class="vd-top${bg ? " has-bg" : ""}">
         ${bg ? `<div class="vd-bg" style="background-image:url('${bg}')"></div>` : ""}
-        ${rewatchCount(c) >= 2 ? `<div class="vd-rwc" title="Liczba obejrzeń">${rewatchCount(c)}</div>` : ""}
+        ${rewatchCount(c) >= 1 ? `<div class="vd-rwc" title="Liczba obejrzeń">${rewatchCount(c)}</div>` : ""}
         <div class="vd-top-in">
           <div class="vd-poster">${poster ? `<img src="${poster}" alt="Okładka">` : `<span>${escapeHtml(c.title||"")}</span>`}</div>
           <div class="vd-info">

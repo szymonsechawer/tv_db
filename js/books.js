@@ -142,8 +142,19 @@ function bookPct(item){
 }
 // Strony zaliczone do statystyk: przeczytane = całość, pozostałe = bieżąca strona.
 function pagesReadOf(item){
-  if (item.status === STATUS_READ) return (Number(item.pages)||0) * (1 + (Number(item.rereads)||0));
-  return Number(item.current_page)||0;
+  // wcześniejsze przeczytania („Czytam ponownie”) liczą się w całości
+  const prev = (Number(item.pages)||0) * (Number(item.rereads)||0);
+  if (item.status === STATUS_READ) return prev + (Number(item.pages)||0);
+  return prev + (Number(item.current_page)||0);
+}
+function allReads(){
+  const out = [];
+  for (const i of db.items) {
+    const p = Number(i.pages)||0;
+    for (const r of i.prev_reads||[]) if (r && r.finished) out.push({finished: r.finished, pages: p});
+    if (i.status === STATUS_READ && i.finished_date) out.push({finished: i.finished_date, pages: p});
+  }
+  return out;
 }
 function finishedYear(item){ return item.finished_date ? +item.finished_date.slice(0,4) : null; }
 
@@ -891,8 +902,7 @@ function openViewDialog(id){
     vlRow("Lista", escapeHtml(STATUS_LABELS[st])),
     vlRow("Ocena", normalizeRating(item.rating) ? escapeHtml(formatRatingPl(item.rating)) : ""),
     vlRow("Rozpoczęto", escapeHtml(item.started_date ? formatDateLong(item.started_date) : "")),
-    vlRow("Przeczytano", escapeHtml(item.finished_date ? formatDateLong(item.finished_date) : "")),
-    vlRow("Czytana razy", item.rereads ? String(item.rereads + 1) : ""),
+    vlRow("Przeczytano", [...(item.prev_reads||[]).map(r=>r && r.finished).filter(Boolean), item.status === STATUS_READ ? item.finished_date : ""].filter(Boolean).map(d=>`<div>${escapeHtml(formatDateLong(d))}</div>`).join("")),
     vlRow("Tagi", (item.tags||[]).map(t=>`<span class="view-tag">${escapeHtml(t)}</span>`).join("")),
   ].join("");
 
@@ -901,6 +911,7 @@ function openViewDialog(id){
       <div class="tab-scroll vd-paged"><div class="vd-pages">
         <div class="vd-page vd-page-hero"><div class="vd-hero">
           <div class="vd-top bk-top">
+            ${(()=>{ const n = (item.rereads||0) > 0 ? (item.rereads||0) + 1 : (st === STATUS_READ ? 1 : 0); return n ? `<div class="vd-rwc" title="Ile razy przeczytana">${n}</div>` : ""; })()}
             <div class="vd-top-in">
               <div class="vd-info">
                 <div class="vd-title"></div>
@@ -1779,8 +1790,9 @@ return {
   count: (s)=>db.items.filter(i=>i.status===s).length,
   // Przeczytane w okresie (daty "RRRR-MM-DD" włącznie) – do kart rocznych w statystykach
   readItems: ()=>db.items.filter(i=>i.status===STATUS_READ),
-  readYears: ()=>[...new Set(db.items.filter(i=>i.status===STATUS_READ && i.finished_date).map(i=>+i.finished_date.slice(0,4)))],
-  readBetween: (from, to)=>{ const l = db.items.filter(i=>i.status===STATUS_READ && i.finished_date && i.finished_date >= from && i.finished_date <= to); return {count: l.length, pages: l.reduce((a,i)=>a + (Number(i.pages)||0), 0)}; },
+  // każde przeczytanie (także wcześniejsze – „Czytam ponownie”) z datą zakończenia
+  readYears: ()=>[...new Set(allReads().map(r=>+r.finished.slice(0,4)))],
+  readBetween: (from, to)=>{ const l = allReads().filter(r=>r.finished >= from && r.finished <= to); return {count: l.length, pages: l.reduce((a,r)=>a + r.pages, 0)}; },
   totals: ()=>({read: db.items.filter(i=>i.status===STATUS_READ).length, pages: db.items.reduce((a,i)=>a + pagesReadOf(i), 0), reading: db.items.filter(i=>i.status===STATUS_READING).length, readPages: db.items.filter(i=>i.status===STATUS_READ).reduce((a,i)=>a + (Number(i.pages)||0), 0)}),
   title: ()=>`Książki · ${STATUS_LABELS[activeStatus]}`,
 };
