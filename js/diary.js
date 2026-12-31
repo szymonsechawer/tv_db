@@ -101,7 +101,7 @@ function renderDiaryTab(){
       <div class="dz-leg"><span><i class="e"></i>odcinki</span><span><i class="m"></i>filmy</span><span class="dz-leg-r">liczba = ile tytułów</span></div>
     </div>
     <div class="dz-card">
-      <div class="dz-h">${DZ_MONTHS[dzMonth]} w skrócie</div>
+      <div class="dz-h">${DZ_MONTHS[dzMonth]} ${dzYear} w skrócie</div>
       <div class="dz-sum"><div><b class="e">${fmtNum(eps)}</b><small>${polishPlural(eps,"odcinek","odcinki","odcinków")}</small></div><div><b class="m">${fmtNum(movs)}</b><small>${polishPlural(movs,"film","filmy","filmów")}</small></div><div><b>${fmtNum(Math.round(mins/60))} h</b><small>łącznie</small></div></div>
       <div class="dz-foot">${counts.length ? `${counts.length} ${polishPlural(counts.length,"dzień","dni","dni")} z oglądaniem · najwięcej ${bestDay} ${DZ_MONTHS_GEN[dzMonth]}` : "W tym miesiącu nic nie obejrzałeś."}</div>
     </div>
