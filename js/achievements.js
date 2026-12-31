@@ -53,7 +53,15 @@ function achMetrics(){
   M.hSer = Math.floor(s.episodesMinutes / 60);
   M.hMov = Math.floor(s.moviesMinutes / 60);
   M.seasons = 0; M.longSeries = 0;
-  for (const it of seenSeries) {
+  for (const it of items.filter(i=>i.type===TYPE_SERIES)) {
+    const hist = it.watch_history||[];
+    if (hist.length) {
+      // był już obejrzany w całości – wszystkie sezony liczą się jako pełne (raz)
+      M.seasons += (it.seasons||[]).filter(se=>se.number > 0 && (se.episodes||[]).length).length;
+      for (const h of hist) M.longSeries = Math.max(M.longSeries, (h.eps||[]).length);
+      continue;
+    }
+    if (!seenSeries.includes(it)) continue;
     let eps = 0;
     for (const se of it.seasons||[]) { const w = (se.episodes||[]).filter(e=>e.watched).length; eps += w; if (se.number > 0 && w && w === (se.episodes||[]).length) M.seasons++; }
     if (it.status === STATUS_WATCHED) M.longSeries = Math.max(M.longSeries, eps);
