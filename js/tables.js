@@ -1005,6 +1005,7 @@ function renderAll(){
   if (activeMain === "home" && typeof renderHome === "function") renderHome();
   if (typeof checkNewFlags === "function") checkNewFlags();
   if (typeof checkNewAchievements === "function") checkNewAchievements();
+  if (activeMain === "diary" && typeof renderDiaryTab === "function") renderDiaryTab();
 }
 
 function getCurrentKey(){
