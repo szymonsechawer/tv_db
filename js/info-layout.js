@@ -32,6 +32,92 @@ async function quickMarkMovieWatched(id){
   return true;
 }
 
+// ---- Ponowne obejrzenie ----
+// Film: item.rewatches = [ts, ...] (kolejne obejrzenia po pierwszym).
+// Serial: item.watch_history = [{finished_date, eps:[[ts, min], ...]}, ...] –
+// zapamiętane poprzednie obejrzenia; odhaczanie zaczyna się od nowa.
+function rewatchCount(it){
+  if (!it) return 0;
+  if (it.type === TYPE_MOVIE) return it.status === STATUS_WATCHED ? 1 + (it.rewatches||[]).length : 0;
+  const h = (it.watch_history||[]).length;
+  return h ? h + 1 : (it.status === STATUS_WATCHED ? 1 : 0);
+}
+function rewatchDates(it){
+  const d = [];
+  if (it.type === TYPE_MOVIE) {
+    if (it.status !== STATUS_WATCHED) return d;
+    const first = it.finished_date || (it.watchedAt ? dayKeyLocal(it.watchedAt) : "");
+    if (first) d.push(first);
+    for (const ts of it.rewatches||[]) d.push(dayKeyLocal(ts));
+  } else {
+    for (const h of it.watch_history||[]) if (h.finished_date) d.push(h.finished_date);
+    if (it.status === STATUS_WATCHED && it.finished_date) d.push(it.finished_date);
+  }
+  return d;
+}
+function parseDMY(v){
+  const m = String(v||"").trim().match(/^(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4})$/);
+  if (!m) return null;
+  const d = new Date(+m[3], +m[2]-1, +m[1], 12, 0, 0);
+  return (d.getDate() === +m[1] && d.getMonth() === +m[2]-1) ? d : null;
+}
+function rewatchMovieDialog(id){
+  return new Promise(resolve=>{
+    const it = findItem(id);
+    if (!it) return resolve(false);
+    const dates = rewatchDates(it);
+    const today = formatDateDMY(todayISODate());
+    const ov = openOverlay(`<div class="modal-header">Obejrzyj ponownie</div>
+      <div class="modal-body">
+        <div class="muted" style="font-size:13px;margin-bottom:12px">Zapisze kolejne obejrzenie – wliczy się do czasu, statystyk i osiągnięć. Ocena i komentarz zostają.</div>
+        <div class="form-row"><label>Data:</label><input class="entry" id="rw-date" type="text" inputmode="numeric" value="${today}" style="flex:1"></div>
+        ${dates.length ? `<div class="rw-hist">${dates.map((d,i)=>`<div><span>${i+1}. obejrzenie</span><span>${escapeHtml(formatDateDMY(d))}</span></div>`).join("")}<div class="rw-new"><span>${dates.length+1}. obejrzenie</span><span>nowe</span></div></div>` : ""}
+      </div>
+      <div class="modal-footer"><button class="btn secondary" id="rw-cancel">Anuluj</button><button class="btn" id="rw-save">Zapisz</button></div>`);
+    const done = (v)=>{ closeOverlay(ov); resolve(v); };
+    ov.querySelector("#rw-cancel").addEventListener("click", ()=>done(false));
+    ov.querySelector("#rw-save").addEventListener("click", async ()=>{
+      const v = ov.querySelector("#rw-date").value;
+      const d = parseDMY(v);
+      if (!d) { await showAlert("Błędna data", "Podaj datę w formacie DD.MM.RRRR (np. 31.12.2026).", "error"); return; }
+      const isToday = dayKeyLocal(d.getTime()) === todayISODate();
+      const ts = isToday ? Date.now() : d.getTime();
+      const item = findItem(id);
+      if (!item) return done(false);
+      if (!Array.isArray(item.rewatches)) item.rewatches = [];
+      item.rewatches.push(ts);
+      item.rewatches.sort((a,b)=>a-b);
+      setDirty(true);
+      renderAll();
+      done(true);
+    });
+  });
+}
+async function rewatchSeries(id){
+  const item = findItem(id);
+  if (!item) return false;
+  const ok = await showConfirm("Oglądaj od nowa", "Serial wróci do Oglądanych, a odhaczanie zacznie się od S1 E1. Poprzednie obejrzenie zostanie zapamiętane i nadal liczy się do statystyk.");
+  if (!ok) return false;
+  const eps = [];
+  let last = 0;
+  for (const se of item.seasons||[]) for (const e of se.episodes||[]) {
+    if (!e.watched) continue;
+    eps.push([e.watchedAt || 0, e.duration || 0]);
+    if (e.watchedAt > last) last = e.watchedAt;
+    e.watched = false;
+    delete e.watchedAt;
+  }
+  if (!Array.isArray(item.watch_history)) item.watch_history = [];
+  item.watch_history.push({finished_date: item.finished_date || (last ? dayKeyLocal(last) : ""), eps});
+  delete item.finished_date;
+  item.status = STATUS_WATCHING;
+  db.items = db.items.filter(i=>i.id !== id);
+  db.items.unshift(item);
+  setDirty(true);
+  renderAll();
+  return true;
+}
+
 function applyNewInfoLayout(overlay, ctx){
   const {id, item, type, readOnly, preview, onMarkNext} = ctx;
   const cur = ()=> findItem(id) || item;
@@ -134,7 +220,7 @@ function applyNewInfoLayout(overlay, ctx){
       det += row(comp.length > 1 ? "Wytwórnie" : "Wytwórnia", esc(comp.join(", ")));
     }
     if (c.budget) det += row("Budżet", esc(formatMoney(c.budget)));
-    if (c.status === STATUS_WATCHED && c.finished_date) det += row("Data zakończenia", esc(formatDateDMY(c.finished_date)));
+    { const ds = rewatchDates(c); if (ds.length) det += row("Data zakończenia", ds.map(d=>`<div>${esc(formatDateDMY(d))}</div>`).join("")); }
     if (c.tags && c.tags.length) det += row("Tagi", c.tags.map(t=>`<span class="view-tag">${esc(t)}</span>`).join(" "));
     if (det) groups.push(["Szczegóły", det]);
     // Obsada
@@ -350,12 +436,15 @@ function applyNewInfoLayout(overlay, ctx){
     if (!readOnly && !preview) {
       if (type === TYPE_SERIES && nextCode) actions.push(`<button type="button" class="vd-act primary" data-act="next">✔ ${escapeHtml(nextCode)}</button>`);
       if (type === TYPE_MOVIE && c.status !== STATUS_WATCHED) actions.push(`<button type="button" class="vd-act primary" data-act="watched">✓ Obejrzane</button>`);
+      if (type === TYPE_MOVIE && c.status === STATUS_WATCHED) actions.push(`<button type="button" class="vd-act primary" data-act="rewatch">↻ Obejrzyj ponownie</button>`);
+      if (type === TYPE_SERIES && c.status === STATUS_WATCHED && !nextCode) actions.push(`<button type="button" class="vd-act primary" data-act="rewatch-series">↻ Oglądaj od nowa</button>`);
     }
     if (c.trailer_key) actions.push(`<a class="vd-act" href="https://www.youtube.com/watch?v=${escapeHtml(c.trailer_key)}" target="_blank" rel="noopener">▶ Zwiastun</a>`);
 
     hero.innerHTML = `
       <div class="vd-top${bg ? " has-bg" : ""}">
         ${bg ? `<div class="vd-bg" style="background-image:url('${bg}')"></div>` : ""}
+        ${rewatchCount(c) >= 2 ? `<div class="vd-rwc" title="Liczba obejrzeń">${rewatchCount(c)}</div>` : ""}
         <div class="vd-top-in">
           <div class="vd-poster">${poster ? `<img src="${poster}" alt="Okładka">` : `<span>${escapeHtml(c.title||"")}</span>`}</div>
           <div class="vd-info">
@@ -397,6 +486,10 @@ function applyNewInfoLayout(overlay, ctx){
         }
       });
     }
+    const rb = hero.querySelector('[data-act="rewatch"]');
+    if (rb) rb.addEventListener("click", async ()=>{ if (await rewatchMovieDialog(id)) { render(); if (ctx.onChange) ctx.onChange(); } });
+    const rsb = hero.querySelector('[data-act="rewatch-series"]');
+    if (rsb) rsb.addEventListener("click", async ()=>{ if (await rewatchSeries(id)) { render(); if (ctx.onChange) ctx.onChange(); } });
     const wb = hero.querySelector('[data-act="watched"]');
     if (wb) wb.addEventListener("click", async ()=>{ wb.disabled = true; await quickMarkMovieWatched(id); render(); if (ctx.onChange) ctx.onChange(); });
 
