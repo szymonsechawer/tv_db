@@ -9,8 +9,10 @@
 let activeAchCat = "all";
 
 const ACH_CATS = [
+  ["mov",    "Filmy"],
+  ["ser",    "Seriale"],
+  ["time",   "Łączny czas"],
   ["count",  "Filmy i seriale"],
-  ["time",   "Czas"],
   ["marathon","Maratony i serie"],
   ["genre",  "Gatunki"],
   ["region", "Kraje i regiony"],
@@ -226,9 +228,12 @@ function achDefs(M){
 }
 
 // Na razie tylko liczba i czas filmów oraz seriali
-const ACH_KEEP = /^(movies|eps|sdone|sstart|seasons|days|hser|hmov)-/;
-const ACH_SHOW_CATS = ["count","time"];
-function computeAchievements(){ return achDefs(achMetrics()).filter(a=>ACH_KEEP.test(a.id)); }
+const ACH_KEEP = /^(movies|eps|sdone|seasons|days|hser|hmov)-/;
+const ACH_SHOW_CATS = ["mov","ser","time"];
+const ACH_CAT_OF = {movies:"mov", hmov:"mov", eps:"ser", sdone:"ser", seasons:"ser", hser:"ser", days:"time"};
+function computeAchievements(){
+  return achDefs(achMetrics()).filter(a=>ACH_KEEP.test(a.id)).map(a=>({...a, cat: ACH_CAT_OF[a.id.replace(/-\d+$/, "")] || a.cat}));
+}
 
 function achTile(a){
   const pct = Math.min(100, Math.round(a.have / a.need * 100));
@@ -286,7 +291,7 @@ function renderAchievementsTab(){
 }
 
 // ---- Nowe osiągnięcie: okienko ----
-const ACH_VERSION = 4;
+const ACH_VERSION = 5;
 let _achT = null;
 function checkNewAchievements(){
   clearTimeout(_achT);
