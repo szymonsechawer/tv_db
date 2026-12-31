@@ -181,7 +181,6 @@ function stLayoutGeneral(){
   const more = stBuildMore(pane, [
     {id:"gen-cast", title:"Ulubieni aktorzy", sub: stTopNames("stat-cast-all-list"), nodes:[cast]},
     {id:"gen-genres", title:"Gatunki", sub: stTopNames("stat-genres-all-list"), nodes:[genres]},
-    {id:"gen-habits", title:"Wykresy nawyków", sub:"dni tygodnia · seria dni · pory dnia", nodes: habits},
   ]);
   more.querySelectorAll(".st-grp-body").forEach(b=>b.classList.add("sx-all"));
   if (src) src.remove();
