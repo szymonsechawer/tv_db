@@ -352,7 +352,6 @@ function sxRenderGeneral(s){
   const body = (h)=>h.replace(/^<div class="sx-card"><h3>([^<]*)<\/h3>/, '<div class="st-sub">$1</div>').replace(/<\/div>$/, "");
   html += `<div class="sx-card st-card"><h3>Porównanie</h3>${stSegHtml("cmp", ["Miesiąc","Rok"])}<div class="st-segb" data-seg="cmp" data-i="0">${body(sxMonthCard(detailed))}</div><div class="st-segb" data-seg="cmp" data-i="1">${body(sxYearCompareCard(detailed))}</div></div>`;
   html += sxRecordsCard(detailed);
-  html += `<div class="st-src" data-grp="habits" hidden>${charts}</div>`;
   el.innerHTML = html;
 }
 
