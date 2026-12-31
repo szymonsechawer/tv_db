@@ -1593,3 +1593,24 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 .vd-comment[readonly]{opacity:.92;}
 .vd-cm-bar{display:flex;gap:8px;padding:4px 0 6px;}
 .vd-cm-bar .btn{flex:1;height:44px;margin:0;border-radius:12px;font-weight:700;}
+
+/* Statystyki ogólne: karta „RRRR w skrócie” */
+.yr-card{background:linear-gradient(160deg,rgba(59,143,217,.20),var(--bg-entry) 65%);}
+.yr-top{display:flex;gap:8px;justify-content:space-between;}
+.yr-s{min-width:0;}
+.yr-s b{display:block;font-size:24px;font-weight:800;line-height:1.1;white-space:nowrap;}
+.yr-s small{display:block;color:var(--text-muted);font-size:12px;margin-top:2px;}
+.yr-s .c-ser{color:#3b8fd9}.yr-s .c-mov{color:#4cc06e}.yr-s .c-book{color:#e5534b}.yr-s .c-all{color:#fff}
+.yr-bars{display:flex;align-items:flex-end;gap:4px;height:96px;margin-top:12px;}
+.yr-c{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;}
+.yr-c b{font-size:10.5px;color:#e0a43c;margin-bottom:3px;white-space:nowrap;min-height:13px;}
+.yr-st{width:100%;display:flex;flex-direction:column;border-radius:4px 4px 2px 2px;overflow:hidden;background:rgba(127,127,127,.22);}
+.yr-st i{display:block;min-height:0;}
+.yr-e{background:#3b8fd9}.yr-m{background:#4cc06e}
+.yr-c small{font-size:10px;color:var(--text-muted);margin-top:4px;}
+.yr-c small.on{color:#fff;font-weight:700;}
+.yr-c.fut{opacity:.35;}
+.yr-leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;font-size:12px;color:var(--text-muted);}
+.yr-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0;}
+.yr-best{margin-left:auto;color:#e0a43c;}
+#sx-year:empty{display:none;}
