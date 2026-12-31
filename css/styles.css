@@ -1856,3 +1856,5 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 .dz-mf .dz-pd,.dz-mf .dz-nd{width:48px;flex:none;font-size:20px;padding:0;}
 .dz-mf #dz-close{flex:1;}
 .dz-mf button:disabled{opacity:.3;}
+/* Dziennik: „Wróć do dziś” – biała obwódka, szary napis */
+.dz-today{border:1.5px solid rgba(255,255,255,.85);background:var(--bg-entry);color:var(--text-muted);}
