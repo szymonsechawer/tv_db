@@ -120,3 +120,51 @@ function openFlagDialog(code, d){
   ov.querySelector("#fl-close").addEventListener("click", ()=>closeOverlay(ov));
   ov.addEventListener("click", (e)=>{ if (e.target === ov) closeOverlay(ov); });
 }
+
+// ---- Nowa flaga odblokowana: okienko z informacją ----
+// Zapamiętane kody w db.flags_known (synchronizują się razem z bazą).
+// Pierwsze uruchomienie tylko zapisuje stan, bez okienka.
+let _flagCheckT = null;
+function flagItemTs(it){
+  let t = it.watchedAt || 0;
+  for (const s of it.seasons||[]) for (const e of s.episodes||[]) if (e.watchedAt && e.watchedAt > t) t = e.watchedAt;
+  return t;
+}
+function checkNewFlags(){
+  clearTimeout(_flagCheckT);
+  _flagCheckT = setTimeout(()=>{
+    try {
+      if (typeof db === "undefined" || !db || !Array.isArray(db.items)) return;
+      const data = computeFlagData();
+      const now = FLAG_CODES.filter(c=>data[c]);
+      if (!Array.isArray(db.flags_known)) { db.flags_known = now; setDirty(true); return; }
+      const known = new Set(db.flags_known);
+      const fresh = now.filter(c=>!known.has(c));
+      const same = fresh.length === 0 && now.length === db.flags_known.length;
+      if (!same) { db.flags_known = now; setDirty(true); }
+      // Okienko tylko przy pojedynczym odblokowaniu (np. po obejrzeniu tytułu),
+      // nie przy imporcie/synchronizacji, która zapala wiele flag naraz.
+      if (fresh.length && fresh.length <= 3) showNewFlagDialog(fresh, data, now.length);
+    } catch(e) { console.error(e); }
+  }, 500);
+}
+function showNewFlagDialog(codes, data, total){
+  const {names} = flagNames();
+  const one = codes.length === 1;
+  const cards = codes.map(c=>{
+    const it = data[c].items.slice().sort((a,b)=>flagItemTs(b)-flagItemTs(a))[0];
+    return `<div class="nf-card"><div class="nf-emoji">${flagEmoji(c)}</div><div class="nf-name">${escapeHtml(names[c])}</div>${it ? `<div class="nf-by">dzięki: <b>${escapeHtml(it.title)}</b> <span>(${it.type===TYPE_MOVIE?"film":"serial"})</span></div>` : ""}</div>`;
+  }).join("");
+  const ov = openOverlay(`<div class="modal-body nf-body">
+      <div class="nf-top">${one ? "Nowa flaga odblokowana!" : "Nowe flagi odblokowane!"}</div>
+      ${cards}
+      <div class="nf-count"><b>${total}</b> / ${FLAG_CODES.length} odkrytych krajów</div>
+      <div class="fl-bar nf-bar"><i style="width:${(total/FLAG_CODES.length*100).toFixed(1)}%"></i></div>
+    </div>
+    <div class="modal-footer nf-foot"><button class="btn secondary" id="nf-show">Zobacz flagi</button><button class="btn" id="nf-ok">Super!</button></div>`);
+  ov.classList.add("nf-overlay");
+  const close = ()=>closeOverlay(ov);
+  ov.querySelector("#nf-ok").addEventListener("click", close);
+  ov.querySelector("#nf-show").addEventListener("click", ()=>{ close(); if (typeof switchMainTab === "function") switchMainTab("flags"); });
+  ov.addEventListener("click", (e)=>{ if (e.target === ov) close(); });
+}
