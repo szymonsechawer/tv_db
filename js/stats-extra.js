@@ -192,9 +192,12 @@ function sxFirstEpisodeTs(entries){
   for (const e of entries) if (e.kind === "ep") { const f = first.get(e.item.id); if (!f || e.ts < f) first.set(e.item.id, e.ts); }
   return [...first.values()];
 }
-function sxYearCard(entries){
-  const now = new Date(), y = now.getFullYear();
-  const from = new Date(y,0,1).getTime(), to = now.getTime();
+function sxYearCard(entries, year){
+  const now = new Date();
+  const y = year || now.getFullYear();
+  const isCur = y === now.getFullYear();
+  const from = new Date(y,0,1).getTime();
+  const to = isCur ? now.getTime() : new Date(y,11,31,23,59,59,999).getTime();
   const a = sxYearSum(entries, from, to);
   const bk = sxBooksYear(from, to);
   // godziny w miesiącach: seriale (niebieski) + filmy (zielony)
@@ -210,8 +213,8 @@ function sxYearCard(entries){
   const bars = ms.map((m,i)=>{
     const tot = m.ep + m.mov;
     const hh = tot ? Math.max(4, Math.round(tot/max*64)) : 2;
-    const fut = i > now.getMonth();
-    return `<div class="yr-c${fut ? " fut" : ""}">${i===best && tot ? `<b>${Math.round(tot/60)} h</b>` : `<b></b>`}<div class="yr-st" style="height:${hh}px">${tot ? `<i class="yr-m" style="flex:${m.mov}"></i><i class="yr-e" style="flex:${m.ep}"></i>` : ""}</div><small${i===now.getMonth() ? ' class="on"' : ""}>${lbl[i]}</small></div>`;
+    const fut = isCur && i > now.getMonth();
+    return `<div class="yr-c${fut ? " fut" : ""}">${i===best && tot ? `<b>${Math.round(tot/60)} h</b>` : `<b></b>`}<div class="yr-st" style="height:${hh}px">${tot ? `<i class="yr-m" style="flex:${m.mov}"></i><i class="yr-e" style="flex:${m.ep}"></i>` : ""}</div><small${isCur && i===now.getMonth() ? ' class="on"' : ""}>${lbl[i]}</small></div>`;
   }).join("");
   const stat = (cls, val, label)=>`<div class="yr-s"><b class="${cls}">${val}</b><small>${label}</small></div>`;
   const body = `<div class="yr-top">
@@ -220,9 +223,21 @@ function sxYearCard(entries){
       ${bk ? stat("c-book", sxNum(bk.count), polishPlural(bk.count,"książka","książki","książek")) : ""}
       ${stat("c-all", `${sxNum(Math.round(a.min/60))} h`, "łącznie")}
     </div>
-    <div class="yr-bars">${bars}</div>
-    <div class="yr-leg"><span><i class="yr-e"></i>Seriale ${sxNum(Math.round(a.epMin/60))} h</span><span><i class="yr-m"></i>Filmy ${sxNum(Math.round(a.movMin/60))} h</span>${a.min ? `<span class="yr-best">Najwięcej: ${SX_MONTHS[best]}</span>` : ""}</div>`;
-  return `<div class="sx-card yr-card"><h3>${y} w skrócie</h3>${body}</div>`;
+    ${a.min ? `<div class="yr-bars">${bars}</div>
+    <div class="yr-leg"><span><i class="yr-e"></i>Seriale ${sxNum(Math.round(a.epMin/60))} h</span><span><i class="yr-m"></i>Filmy ${sxNum(Math.round(a.movMin/60))} h</span><span class="yr-best">Najwięcej: ${SX_MONTHS[best]}</span></div>` : ""}`;
+  return `<div class="sx-card yr-card${isCur ? "" : " yr-past"}"><h3>${y} w skrócie</h3>${body}</div>`;
+}
+// Lata, w których cokolwiek obejrzano/przeczytano (od najnowszego)
+function sxActiveYears(entries){
+  const ys = new Set();
+  for (const e of entries) ys.add(new Date(e.ts).getFullYear());
+  if (typeof Books !== "undefined" && Books.readYears) for (const y of Books.readYears()) ys.add(y);
+  ys.add(new Date().getFullYear());
+  return [...ys].filter(y=>y > 1900).sort((a,b)=>b-a);
+}
+function buildYearSummariesHtml(){
+  const entries = sxEntriesDetailed();
+  return `<div class="yr-list">${sxActiveYears(entries).map(y=>sxYearCard(entries, y)).join("")}</div>`;
 }
 function sxYearCompareCard(entries){
   const now = new Date(), y = now.getFullYear();
@@ -285,8 +300,7 @@ function sxRecordsCard(entries){
 function sxRenderGeneral(s){
   const el = document.getElementById("sx-general");
   if (!el) return;
-  const yEl = document.getElementById("sx-year");
-  if (yEl) { try { yEl.innerHTML = sxYearCard(sxEntriesDetailed()); } catch(e){ console.error(e); } }
+
   let html = "";
 
   // Wpisy z datą obejrzenia (filmy + odcinki)
