@@ -1843,3 +1843,5 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 .dz-row:first-child{border-top:1px solid var(--border) !important;}
 .dz-row em{text-align:right;font-weight:700;color:var(--text-light);}
 .dz-row em{font-weight:600;color:var(--text-muted);}
+.dz-row em{display:flex;flex-direction:column;align-items:flex-end;}
+.dz-row em small{font-size:12px;margin-top:2px;}

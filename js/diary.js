@@ -122,7 +122,7 @@ function dzOpenDay(d, list){
   const mins = list.reduce((a,x)=>a + x.min, 0);
   const wd = DZ_WD[new Date(dzYear, dzMonth, d).getDay()];
   const ov = openOverlay(`<div class="modal-header dz-mh"><span>${d} ${DZ_MONTHS_GEN[dzMonth]} · ${wd}</span><small>${dzFmt(mins)}</small></div>
-    <div class="modal-body dz-day">${groups.map(g=>`<button type="button" class="dz-row" data-id="${escapeHtml(g.item.id)}"><span class="t"><b>${escapeHtml(g.item.title)}</b><small>${g.kind === "mov" ? "Film" : "Serial"}</small></span><em>${g.kind === "ep" ? `${g.n} ${polishPlural(g.n, "odcinek", "odcinki", "odcinków")} · ` : ""}${dzFmt(g.min)}</em></button>`).join("")}</div>
+    <div class="modal-body dz-day">${groups.map(g=>`<button type="button" class="dz-row" data-id="${escapeHtml(g.item.id)}"><span class="t"><b>${escapeHtml(g.item.title)}</b><small>${g.kind === "mov" ? "Film" : "Serial"}</small></span><em><span>${dzFmt(g.min)}</span>${g.kind === "ep" ? `<small>${g.n} odc.</small>` : ""}</em></button>`).join("")}</div>
     <div class="modal-footer"><button class="btn" id="dz-close">Zamknij</button></div>`);
   const close = ()=>closeOverlay(ov);
   ov.querySelector("#dz-close").addEventListener("click", close);
