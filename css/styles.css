@@ -1701,3 +1701,11 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 #pane-stats-general .st-grp-body .stats-section h3{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin:0 0 10px;padding:0;border:none;}
 #pane-stats-general .st-grp-body .genre-stats-list{background:none;border:none;padding:0;gap:9px;}
 #pane-stats-books .st-more-tiles{margin-top:8px;}
+/* „Więcej” – karty w środku w nowym stylu */
+#pane-stats-general .sx-all{display:none;}
+.st-card .sx-card{background:none !important;border:0 !important;padding:0 !important;margin:0 !important;}
+.st-card .sx-card > h3{display:none;}
+.st-grp-body .sx-recs .sx-rec{padding:7px 0;}
+.st-grp-body h3.st-h-dup{font-size:0 !important;justify-content:flex-end !important;margin-bottom:6px !important;}
+.st-grp-body h3.st-h-dup .st-all{font-size:12px;}
+.st-grp-body h3.st-h-dup:not(:has(.st-all:not([hidden]))){display:none !important;}

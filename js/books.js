@@ -1510,20 +1510,25 @@ function renderStatsMore(){
   const favMap = new Map();
   for (const i of read) if (normalizeRating(i.rating)) for (const a of i.authors||[]) { const e = favMap.get(a) || {s:0,n:0}; e.s += normalizeRating(i.rating); e.n++; favMap.set(a, e); }
   const fav = [...favMap.entries()].filter(([,e])=>e.n >= 2).map(([a,e])=>[a, e.s/e.n, e.n]).sort((a,b)=>b[1]-a[1]).slice(0, 8);
-  const top3 = (title, inner)=>`<div class="stats-section st-top3-card"><h3>${escapeHtml(title)}<button type="button" class="st-all"></button></h3>${inner}</div>`;
+  const top3 = (title, inner, foot)=>`<div class="stats-section st-top3-card"><h3>${escapeHtml(title)}<button type="button" class="st-all"></button></h3>${inner}${foot ? `<div class="st-rec">${foot}</div>` : ""}</div>`;
   const G = (typeof stGroupHtml === "function") ? stGroupHtml : (id, t, sub, inner)=>section(t, inner);
+  // karta z przełącznikiem: tabs = [[etykieta, html]]
+  const segCard = (key, title, tabs, t3)=>{
+    tabs = tabs.filter(t=>t[1]);
+    if (!tabs.length) return "";
+    const one = tabs.length === 1;
+    return `<div class="stats-section st-card${t3 ? " st-top3-card" : ""}"><h3>${escapeHtml(title)}${t3 ? '<button type="button" class="st-all"></button>' : ""}</h3>${one || typeof stSegHtml !== "function" ? "" : stSegHtml(key, tabs.map(t=>t[0]))}${tabs.map((t,i)=>`<div class="st-segb" data-seg="${one ? key + "-1" : key}" data-i="${one ? 0 : i}">${t[1]}</div>`).join("")}</div>`;
+  };
+  const favHtml = fav.length ? `<div class="genre-stats-list">${fav.map(([a,avg,n])=>`<div class="genre-stat-row"><div class="genre-stat-name">${escapeHtml(a)}</div><div class="genre-bar-track"><div class="genre-bar-fill" style="width:${avg*10}%"></div></div><div class="genre-stat-pct">${avg.toFixed(1).replace(".",",")}</div></div>`).join("")}</div>` : "";
   el.innerHTML = `
-    ${top3("Autorzy", shareList(authors, 0, 50))}
+    ${top3("Autorzy", shareList(authors, 0, 50), authorsAll.length ? `${fmtNum(authorsAll.length)} różnych autorów w całej bazie` : "")}
     ${top3("Gatunki", shareList(genres, 0, 50))}
     <div class="st-more"><div class="st-more-h">Więcej</div>
-    ${G("bk-form", "Forma i język", "książka · e-book · audiobook", section("Forma", shareList(formats)) + section("Język", shareList(langs, 0, 6)))}
-    ${G("bk-pub", "Wydawnictwa", "najczęściej czytane", section("Wydawnictwa", shareList(publishers, 0, 8)))}
-    ${G("bk-other", "Inne", "najwyżej oceniani · dekady · autorzy w bazie",
-      (fav.length ? section("Najwyżej oceniani autorzy (min. 2 książki)", `<div class="genre-stats-list">${fav.map(([a,avg,n])=>`<div class="genre-stat-row"><div class="genre-stat-name">${escapeHtml(a)}</div><div class="genre-bar-track"><div class="genre-bar-fill" style="width:${avg*10}%"></div></div><div class="genre-stat-pct">${avg.toFixed(1).replace(".",",")}</div></div>`).join("")}</div>`) : "")
-      + (decades.length ? section("Dekada wydania", shareList(decades, 0, 12)) : "")
-      + (tags.length ? section("Tagi (wszystkie listy)", shareList(tags, 0, 12)) : "")
-      + section("Autorzy w całej bazie", `<div class="muted">${authorsAll.length} różnych autorów · ${all.length} ${pluralBooks(all.length)}</div>`))}
+    ${G("bk-form", "Forma i język", "książka · e-book · audiobook", segCard("bk-form", "Forma i język", [["Forma", formats.length ? shareList(formats) : ""], ["Język", langs.length ? shareList(langs, 0, 50) : ""]], true))}
+    ${G("bk-pub", "Wydawnictwa", "najczęściej czytane", publishers.length ? top3("Wydawnictwa", shareList(publishers, 0, 50)) : "")}
+    ${G("bk-other", "Autorzy i wydania", "najwyżej oceniani · dekady · tagi", segCard("bk-other", "Autorzy i wydania", [["Oceny autorów", favHtml], ["Dekady", decades.length ? shareList(decades, 0, 50) : ""], ["Tagi", tags.length ? shareList(tags, 0, 50) : ""]], true))}
     </div>`;
+  if (typeof stApplySegs === "function") stApplySegs(el);
   if (typeof stUpdateAllLinks === "function") stUpdateAllLinks(el);
 }
 
