@@ -1778,6 +1778,7 @@ return {
   STATUS_ORDER, STATUS_LABELS, STATUS_SHORT, STATUS_INFO,
   count: (s)=>db.items.filter(i=>i.status===s).length,
   // Przeczytane w okresie (daty "RRRR-MM-DD" włącznie) – do kart rocznych w statystykach
+  readItems: ()=>db.items.filter(i=>i.status===STATUS_READ),
   readYears: ()=>[...new Set(db.items.filter(i=>i.status===STATUS_READ && i.finished_date).map(i=>+i.finished_date.slice(0,4)))],
   readBetween: (from, to)=>{ const l = db.items.filter(i=>i.status===STATUS_READ && i.finished_date && i.finished_date >= from && i.finished_date <= to); return {count: l.length, pages: l.reduce((a,i)=>a + (Number(i.pages)||0), 0)}; },
   totals: ()=>({read: db.items.filter(i=>i.status===STATUS_READ).length, pages: db.items.reduce((a,i)=>a + pagesReadOf(i), 0), reading: db.items.filter(i=>i.status===STATUS_READING).length, readPages: db.items.filter(i=>i.status===STATUS_READ).reduce((a,i)=>a + (Number(i.pages)||0), 0)}),
