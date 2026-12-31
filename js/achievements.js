@@ -32,6 +32,8 @@ const ACH_MON = ["styczniu","lutym","marcu","kwietniu","maju","czerwcu","lipcu",
 const ACH_PART = [["rano",6,12],["po południu",12,18],["wieczorem",18,24],["w nocy",0,6]];
 
 function achPl(n, a, b, c){ return polishPlural(n, a, b, c); }
+// progi: start + kolejne co „step” aż do „max”
+function achSteps(start, step, max){ const out = [...start]; let v = start[start.length-1]; while ((v += step) <= max) out.push(v); return out; }
 
 // ---- Wartości z bazy ----
 function achMetrics(){
@@ -157,11 +159,11 @@ function achDefs(M){
   const out = [];
   const add = (cat, key, group, steps, val, label)=>{ for (const n of steps) out.push({id:`${key}-${n}`, cat, group, need:n, have: val || 0, label: label(n)}); };
   // Filmy i seriale
-  add("count","movies","Filmy",[1,5,10,25,50,75,100,150,200,250,300,400,500,600,700,800,900,1000,1250,1500,1750,2000,2500,3000,4000,5000], M.movies, n=>achPl(n,"film","filmy","filmów"));
-  add("count","eps","Odcinki",[1,10,50,100,250,500,750,1000,1500,2000,2500,3000,4000,5000,6000,7000,8000,9000,10000,12500,15000,20000,25000,30000,40000,50000], M.episodes, n=>achPl(n,"odcinek","odcinki","odcinków"));
-  add("count","sdone","Seriale",[1,5,10,25,50,75,100,150,200,250,300,400,500,750,1000], M.seriesDone, n=>"zakończonych seriali");
+  add("count","movies","Filmy",achSteps([10], 10, 10000), M.movies, n=>achPl(n,"film","filmy","filmów"));
+  add("count","eps","Odcinki",achSteps([10,50,100,250,500,750,1000], 250, 10000), M.episodes, n=>achPl(n,"odcinek","odcinki","odcinków"));
+  add("count","sdone","Seriale",achSteps([5,10,25,50,75,100], 25, 1000), M.seriesDone, n=>"zakończonych seriali");
   add("count","sstart","Seriale",[1,5,10,25,50,75,100,150,200,250,300,400,500,750,1000], M.seriesStarted, n=>"rozpoczętych seriali");
-  add("count","seasons","Sezony",[1,10,25,50,100,250,500,750,1000], M.seasons, n=>"pełnych sezonów");
+  add("count","seasons","Sezony",achSteps([10,25,50,75,100], 50, 10000), M.seasons, n=>"pełnych sezonów");
   add("count","long","Długi serial",[50,100,200,300,500,1000], M.longSeries, n=>"odc. w jednym serialu");
   add("count","m3h","Długie filmy",[1,5,10,25,50], M.mov3h, n=>"filmów ponad 3 h");
   add("count","mshort","Krótkie filmy",[10,25,50,100,250,500], M.movShort, n=>"filmów do 90 min");
@@ -171,9 +173,9 @@ function achDefs(M){
   add("count","classic","Klasyka",[1,5,10,25,50,100], M.classic, n=>"filmów sprzed 1980");
   add("count","fresh","Na świeżo",[1,5,10,25,50], M.sameYear, n=>"tytułów w roku premiery");
   // Czas
-  add("time","days","Czas",[1,7,14,30,50,75,100,150,200,250,300,365,500,730,1000], M.days, n=>achPl(n,"dzień przed ekranem","dni przed ekranem","dni przed ekranem"));
-  add("time","hser","Seriale",[10,50,100,250,500,1000,1500,2000,3000,4000,5000,7500,10000], M.hSer, n=>"godzin seriali");
-  add("time","hmov","Filmy",[10,50,100,250,500,1000,1500,2000,3000,4000,5000,7500,10000], M.hMov, n=>"godzin filmów");
+  add("time","days","Czas",achSteps([10,25,50,75,100], 50, 1000), M.days, n=>achPl(n,"dzień przed ekranem","dni przed ekranem","dni przed ekranem"));
+  add("time","hser","Seriale",achSteps([10,50,100], 50, 10000), M.hSer, n=>"godzin seriali");
+  add("time","hmov","Filmy",achSteps([10,50,100], 50, 10000), M.hMov, n=>"godzin filmów");
   // Maratony i serie
   add("marathon","dayeps","Maraton",[3,5,8,10,12,15,20,25,30], M.dayEps, n=>"odc. jednego dnia");
   add("marathon","daymov","Filmy w dzień",[2,3,4,5,6,8,10], M.dayMov, n=>"filmy jednego dnia");
@@ -291,7 +293,7 @@ function renderAchievementsTab(){
 }
 
 // ---- Nowe osiągnięcie: okienko ----
-const ACH_VERSION = 5;
+const ACH_VERSION = 6;
 let _achT = null;
 function checkNewAchievements(){
   clearTimeout(_achT);
