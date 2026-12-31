@@ -1845,3 +1845,8 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 .dz-row em{font-weight:600;color:var(--text-muted);}
 .dz-row em{display:flex;flex-direction:column;align-items:flex-end;}
 .dz-row em small{font-size:12px;margin-top:2px;}
+/* Dziennik: animacja po przesunięciu miesiąca palcem */
+.dz-card.dz-in-r{animation:dzInR .22s ease-out;}
+.dz-card.dz-in-l{animation:dzInL .22s ease-out;}
+@keyframes dzInR{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}
+@keyframes dzInL{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
