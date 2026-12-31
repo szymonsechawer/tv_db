@@ -1245,7 +1245,7 @@ button.share-row{width:100%;background:none;border:none;padding:0;margin:0;font:
 .pa-body .share-row .genre-bar-track{grid-area:b;height:7px;margin:0;}
 
 /* Flagi świata */
-#tab-flags{flex-direction:column;}
+#tab-flags,#tab-achievements{flex-direction:column;}
 .fl-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 24px;}
 .fl-sum{background:var(--bg-entry);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:10px;}
 .fl-big{font-size:30px;font-weight:800;line-height:1;}
@@ -1761,3 +1761,11 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 .ach-pop .ach{padding:14px 6px;}
 .ach-pop .ach b{font-size:26px;}
 .ach-pop .ach small{font-size:12px;}
+
+/* Zakładka Osiągnięcia */
+.ach-sec{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:800;color:var(--text-light);margin:16px 4px 8px;}
+.ach-sec span{font-size:12px;color:var(--text-muted);font-weight:700;}
+.ach-grid3{grid-template-columns:repeat(3,1fr);}
+.ach-grid3 .ach{padding:11px 4px 9px;}
+.ach-grid3 .ach b{font-size:19px;}
+.ach-grid3 .ach small{font-size:11px;}

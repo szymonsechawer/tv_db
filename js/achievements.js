@@ -1,65 +1,197 @@
 // ============================================================
-// achievements.js — Osiągnięcia: odznaki za progi (filmy, odcinki,
-// seriale, kraje, maratony, serie dni, książki, czas).
-// Karta w Statystykach → Ogólne oraz okienko przy zdobyciu nowej
-// (zapamiętane w db.ach_known; pierwsze uruchomienie bez okienka).
+// achievements.js — Osiągnięcia (osobna zakładka w menu „Więcej”).
+// Ok. 1000 odznak generowanych z progów dla wielu kategorii:
+// liczby, czas, maratony, gatunki, regiony, dekady, języki,
+// kalendarz, ludzie, oceny, książki. Postęp liczony z bazy.
+// Nowe zdobyte → okienko „Nowe osiągnięcie!” (db.ach_known).
 // ============================================================
 
-const ACH_DEFS = [
-  // [grupa, klucz wartości, progi, podpis(n)]
-  ["Filmy",    "movies",   [50, 100, 250, 500, 1000, 2000], n=>`${polishPlural(n,"film","filmy","filmów")}`],
-  ["Odcinki",  "episodes", [500, 1000, 2500, 5000, 10000, 20000], n=>`${polishPlural(n,"odcinek","odcinki","odcinków")}`],
-  ["Seriale",  "series",   [10, 25, 50, 100, 250, 500], n=>"zakończonych seriali"],
-  ["Kraje",    "flags",    [10, 25, 50, 75, 100], n=>`${polishPlural(n,"kraj","kraje","krajów")}`],
-  ["Maraton",  "dayEps",   [5, 10, 15, 20], n=>"odc. jednego dnia"],
-  ["Filmy/dzień", "dayMov", [2, 3, 5], n=>"filmy jednego dnia"],
-  ["Seria",    "streak",   [7, 14, 30, 60, 100], n=>"dni z rzędu"],
-  ["Czas",     "days",     [30, 100, 200, 365, 500], n=>"dni przed ekranem"],
-  ["Książki",  "books",    [1, 10, 25, 50, 100], n=>`${polishPlural(n,"książka","książki","książek")}`],
+let activeAchCat = "all";
+
+const ACH_CATS = [
+  ["count",  "Filmy i seriale"],
+  ["time",   "Czas"],
+  ["marathon","Maratony i serie"],
+  ["genre",  "Gatunki"],
+  ["region", "Kraje i regiony"],
+  ["decade", "Dekady"],
+  ["lang",   "Języki"],
+  ["cal",    "Kalendarz"],
+  ["people", "Ludzie i wytwórnie"],
+  ["rate",   "Oceny i komentarze"],
+  ["books",  "Książki"],
 ];
 
-function achValues(){
+const ACH_GENRES = ["Dramat","Akcja","Przygodowy","Komedia","Thriller","Familijny","Kryminał","Sci-Fi","Animacja","Fantasy","Tajemnica","Horror","Sci-Fi & Fantasy","Akcja i Przygoda","Dokumentalny","Romans","Historyczny","Wojenny","War & Politics","Muzyczny","Western","Reality","Kids","film TV"];
+const ACH_LANGS = ["angielski","polski","hiszpański","francuski","niemiecki","włoski","japoński","koreański","chiński","rosyjski","szwedzki","duński","norweski","fiński","niderlandzki","portugalski","hinduski","turecki","czeski","ukraiński"];
+const ACH_BOOK_GENRES = ["Fantastyka","Kryminał","Thriller","Reportaż","Biografia","Romans","Horror","Literatura piękna","Science fiction","Historia","Poradnik","Literatura faktu"];
+const ACH_WD = ["poniedziałki","wtorki","środy","czwartki","piątki","soboty","niedziele"];
+const ACH_MON = ["styczniu","lutym","marcu","kwietniu","maju","czerwcu","lipcu","sierpniu","wrześniu","październiku","listopadzie","grudniu"];
+const ACH_PART = [["rano",6,12],["po południu",12,18],["wieczorem",18,24],["w nocy",0,6]];
+const ACH_YEARS = [2024,2025,2026,2027,2028,2029,2030];
+
+function achPl(n, a, b, c){ return polishPlural(n, a, b, c); }
+
+// ---- Wartości z bazy ----
+function achMetrics(){
+  const items = db.items;
+  const M = {};
+  const movies = items.filter(i=>i.type===TYPE_MOVIE && i.status===STATUS_WATCHED);
+  const seenSeries = items.filter(i=>i.type===TYPE_SERIES && (i.status===STATUS_WATCHED || (i.seasons||[]).some(s=>(s.episodes||[]).some(e=>e.watched))));
+  const titles = [...movies, ...seenSeries];
   const s = computeStats();
-  const v = {
-    movies: s.moviesCount,
-    episodes: s.episodesWatched,
-    series: s.seriesCount,
-    days: Math.floor((s.episodesMinutes + s.moviesMinutes) / 1440),
-    flags: 0, dayEps: 0, dayMov: 0, streak: 0,
-    books: (typeof Books !== "undefined" && Books.totals) ? (Books.totals().read || 0) : 0,
-  };
-  try { const d = computeFlagData(); v.flags = FLAG_CODES.filter(c=>d[c]).length; } catch(e) {}
+  M.movies = movies.length;
+  M.episodes = s.episodesWatched;
+  M.seriesDone = s.seriesCount;
+  M.seriesStarted = seenSeries.length;
+  M.days = Math.floor((s.episodesMinutes + s.moviesMinutes) / 1440);
+  M.hSer = Math.floor(s.episodesMinutes / 60);
+  M.hMov = Math.floor(s.moviesMinutes / 60);
+  M.seasons = 0; M.longSeries = 0;
+  for (const it of seenSeries) {
+    let eps = 0;
+    for (const se of it.seasons||[]) { const w = (se.episodes||[]).filter(e=>e.watched).length; eps += w; if (se.number > 0 && w && w === (se.episodes||[]).length) M.seasons++; }
+    if (it.status === STATUS_WATCHED) M.longSeries = Math.max(M.longSeries, eps);
+  }
+  M.mov3h = movies.filter(m=>m.duration >= 180).length;
+  M.movShort = movies.filter(m=>m.duration > 0 && m.duration <= 90).length;
+
+  // gatunki, dekady, języki
+  M.genre = {}; M.decade = {}; M.lang = {};
+  for (const it of titles) {
+    for (const g of it.genres||[]) M.genre[g] = (M.genre[g]||0) + 1;
+    const y = parseInt(String(it.premiere_date||"").slice(0,4), 10);
+    if (y) { const d = Math.floor(y/10)*10; M.decade[d] = (M.decade[d]||0) + 1; }
+    if (it.original_language) M.lang[it.original_language] = (M.lang[it.original_language]||0) + 1;
+  }
+  // kraje i regiony
+  M.flags = 0; M.region = {}; M.regionFlags = {};
   try {
-    const ep = new Map(), mv = new Map();
-    for (const e of sxEntriesDetailed()) {
-      const k = dayKeyLocal(e.ts);
-      const m = e.kind === "mov" ? mv : ep;
-      m.set(k, (m.get(k) || 0) + 1);
-    }
-    v.dayEps = Math.max(0, ...ep.values());
-    v.dayMov = Math.max(0, ...mv.values());
-    const keys = [...new Set([...ep.keys(), ...mv.keys()])].sort();
-    let run = 0, prev = null;
-    for (const k of keys) {
-      const d = new Date(k + "T00:00:00");
-      run = (prev && Math.round((d - prev)/86400000) === 1) ? run + 1 : 1;
-      if (run > v.streak) v.streak = run;
-      prev = d;
+    const fd = computeFlagData();
+    M.flags = FLAG_CODES.filter(c=>fd[c]).length;
+    for (const [r, codes] of Object.entries(FLAG_REGION)) {
+      const ids = new Set();
+      let fl = 0;
+      for (const c of codes) if (fd[c]) { fl++; for (const it of fd[c].items) ids.add(it.id); }
+      M.region[r] = ids.size; M.regionFlags[r] = fl;
     }
   } catch(e) {}
-  return v;
+  // ludzie i wytwórnie
+  const dirs = {}, actors = {}, comps = new Set();
+  for (const it of titles) {
+    for (const c of it.creators||[]) { const n = String(c).replace(/\s*\(.*\)\s*$/, "").trim(); if (n) dirs[n] = (dirs[n]||0) + 1; }
+    for (const a of (it.cast||[]).slice(0, 15)) { const n = String(a).replace(/\s*\(.*\)\s*$/, "").trim(); if (n) actors[n] = (actors[n]||0) + 1; }
+    for (const p of it.production_companies||[]) comps.add(p);
+  }
+  M.dirMax = Math.max(0, ...Object.values(dirs)); M.dirs = Object.keys(dirs).length;
+  M.actMax = Math.max(0, ...Object.values(actors)); M.actors = Object.keys(actors).length;
+  M.comps = comps.size;
+  // oceny i komentarze
+  const rated = items.filter(i=>Number(i.rating) > 0);
+  M.rated = rated.length;
+  M.rated10 = rated.filter(i=>Number(i.rating) >= 10).length;
+  M.ratedLow = rated.filter(i=>Number(i.rating) <= 3).length;
+  M.comments = items.filter(i=>i.comment).length;
+  // kalendarz, maratony, serie (z dat obejrzenia)
+  M.wdEp = Array(7).fill(0); M.wdMov = Array(7).fill(0); M.monEp = Array(12).fill(0); M.monMov = Array(12).fill(0);
+  M.part = Array(4).fill(0); M.yearEp = {}; M.yearMov = {};
+  const perDayEp = new Map(), perDayMov = new Map(), allDays = new Set();
+  try {
+    for (const e of sxEntriesDetailed()) {
+      const d = new Date(e.ts), wd = (d.getDay()+6)%7, mo = d.getMonth(), y = d.getFullYear(), h = d.getHours();
+      const k = dayKeyLocal(e.ts); allDays.add(k);
+      if (e.kind === "mov") { M.wdMov[wd]++; M.monMov[mo]++; M.yearMov[y] = (M.yearMov[y]||0) + 1; perDayMov.set(k, (perDayMov.get(k)||0) + 1); }
+      else { M.wdEp[wd]++; M.monEp[mo]++; M.yearEp[y] = (M.yearEp[y]||0) + 1; perDayEp.set(k, (perDayEp.get(k)||0) + 1); }
+      const pi = ACH_PART.findIndex(p=>h >= p[1] && h < p[2]); if (pi >= 0) M.part[pi]++;
+    }
+  } catch(e) {}
+  M.dayEps = Math.max(0, ...perDayEp.values());
+  M.dayMov = Math.max(0, ...perDayMov.values());
+  M.activeDays = allDays.size;
+  M.streak = 0;
+  { let run = 0, prev = null; for (const k of [...allDays].sort()) { const d = new Date(k + "T00:00:00"); run = (prev && Math.round((d - prev)/86400000) === 1) ? run + 1 : 1; if (run > M.streak) M.streak = run; prev = d; } }
+  // książki
+  const bk = (typeof Books !== "undefined" && Books.readItems) ? Books.readItems() : [];
+  M.books = bk.length;
+  M.pages = (typeof Books !== "undefined" && Books.totals) ? (Books.totals().pages || 0) : 0;
+  M.bkGenre = {}; M.bkFormat = {}; const auth = {};
+  for (const b of bk) {
+    for (const g of b.genres||[]) M.bkGenre[g] = (M.bkGenre[g]||0) + 1;
+    M.bkFormat[b.format||"paper"] = (M.bkFormat[b.format||"paper"]||0) + 1;
+    for (const a of b.authors||[]) auth[a] = (auth[a]||0) + 1;
+  }
+  M.authMax = Math.max(0, ...Object.values(auth)); M.authors = Object.keys(auth).length;
+  return M;
 }
 
-function computeAchievements(){
-  const v = achValues();
-  const list = [];
-  for (const [group, key, steps, label] of ACH_DEFS) {
-    for (const need of steps) {
-      list.push({id: `${key}-${need}`, group, key, need, have: v[key] || 0, done: (v[key] || 0) >= need, label: label(need)});
-    }
+// ---- Definicje (generowane) ----
+function achDefs(M){
+  const out = [];
+  const add = (cat, key, group, steps, val, label)=>{ for (const n of steps) out.push({id:`${key}-${n}`, cat, group, need:n, have: val || 0, label: label(n)}); };
+  // Filmy i seriale
+  add("count","movies","Filmy",[1,5,10,25,50,75,100,150,200,250,300,400,500,600,700,800,900,1000,1250,1500,1750,2000,2500,3000,4000,5000], M.movies, n=>achPl(n,"film","filmy","filmów"));
+  add("count","eps","Odcinki",[1,10,50,100,250,500,750,1000,1500,2000,2500,3000,4000,5000,6000,7000,8000,9000,10000,12500,15000,20000,25000,30000,40000,50000], M.episodes, n=>achPl(n,"odcinek","odcinki","odcinków"));
+  add("count","sdone","Seriale",[1,5,10,25,50,75,100,150,200,250,300,400,500,750,1000], M.seriesDone, n=>"zakończonych seriali");
+  add("count","sstart","Seriale",[1,5,10,25,50,75,100,150,200,250,300,400,500,750,1000], M.seriesStarted, n=>"rozpoczętych seriali");
+  add("count","seasons","Sezony",[1,10,25,50,100,250,500,750,1000], M.seasons, n=>"pełnych sezonów");
+  add("count","long","Długi serial",[50,100,200,300,500,1000], M.longSeries, n=>"odc. w jednym serialu");
+  add("count","m3h","Długie filmy",[1,5,10,25,50], M.mov3h, n=>"filmów ponad 3 h");
+  add("count","mshort","Krótkie filmy",[10,25,50,100,250,500], M.movShort, n=>"filmów do 90 min");
+  // Czas
+  add("time","days","Czas",[1,7,14,30,50,75,100,150,200,250,300,365,500,730,1000], M.days, n=>achPl(n,"dzień przed ekranem","dni przed ekranem","dni przed ekranem"));
+  add("time","hser","Seriale",[10,50,100,250,500,1000,1500,2000,3000,4000,5000,7500,10000], M.hSer, n=>"godzin seriali");
+  add("time","hmov","Filmy",[10,50,100,250,500,1000,1500,2000,3000,4000,5000,7500,10000], M.hMov, n=>"godzin filmów");
+  // Maratony i serie
+  add("marathon","dayeps","Maraton",[3,5,8,10,12,15,20,25,30], M.dayEps, n=>"odc. jednego dnia");
+  add("marathon","daymov","Filmy w dzień",[2,3,4,5,6,8,10], M.dayMov, n=>"filmy jednego dnia");
+  add("marathon","streak","Seria",[3,7,14,21,30,45,60,90,120,180,365], M.streak, n=>"dni z rzędu");
+  add("marathon","active","Aktywne dni",[10,25,50,100,200,365,500,730,1000], M.activeDays, n=>"dni z oglądaniem");
+  // Gatunki
+  const genres = [...new Set([...ACH_GENRES, ...Object.keys(M.genre)])];
+  for (const g of genres) add("genre", `g:${g}`, g, [1,5,10,25,50,100,250], M.genre[g], n=>achPl(n,"tytuł","tytuły","tytułów"));
+  // Kraje i regiony
+  add("region","flags","Flagi",[1,5,10,15,20,25,30,40,50,60,75,100,125,150,175,FLAG_CODES.length], M.flags, n=>achPl(n,"kraj","kraje","krajów"));
+  for (const [r, codes] of Object.entries(FLAG_REGION)) {
+    const nm = FLAG_REGION_NAMES[r] || r;
+    add("region", `r:${r}`, nm, [1,5,10,25,50,100,250,500], M.region[r], n=>achPl(n,"tytuł","tytuły","tytułów"));
+    add("region", `rf:${r}`, nm, [Math.ceil(codes.length/2), codes.length], M.regionFlags[r], n=>`flag regionu (z ${codes.length})`);
   }
-  return list;
+  // Dekady
+  for (let d = 1920; d <= 2020; d += 10) add("decade", `d:${d}`, `Lata ${String(d).slice(2)}.`, [1,5,10,25,50,100,250], M.decade[d], n=>achPl(n,"tytuł","tytuły","tytułów"));
+  // Języki
+  for (const l of ACH_LANGS) add("lang", `l:${l}`, l.charAt(0).toUpperCase() + l.slice(1), [1,5,10,25,100], M.lang[l], n=>achPl(n,"tytuł","tytuły","tytułów"));
+  // Kalendarz
+  ACH_WD.forEach((w,i)=>add("cal", `wde:${i}`, `W ${w}`, [25,50,100,250,500,1000], M.wdEp[i], n=>"odcinków"));
+  ACH_WD.forEach((w,i)=>add("cal", `wdm:${i}`, `W ${w}`, [5,10,25,50], M.wdMov[i], n=>"filmów"));
+  ACH_MON.forEach((m,i)=>add("cal", `moe:${i}`, `W ${m}`, [25,50,100,250,500], M.monEp[i], n=>"odcinków"));
+  ACH_MON.forEach((m,i)=>add("cal", `mom:${i}`, `W ${m}`, [5,10,25], M.monMov[i], n=>"filmów"));
+  ACH_PART.forEach((p,i)=>add("cal", `part:${i}`, p[0].charAt(0).toUpperCase() + p[0].slice(1), [50,100,250,500,1000,2500], M.part[i], n=>"obejrzanych"));
+  ACH_YEARS.forEach(y=>add("cal", `ye:${y}`, `Rok ${y}`, [50,100,250,500,1000], M.yearEp[y], n=>"odcinków"));
+  ACH_YEARS.forEach(y=>add("cal", `ym:${y}`, `Rok ${y}`, [5,10,25,50,100], M.yearMov[y], n=>"filmów"));
+  // Ludzie i wytwórnie
+  add("people","dirmax","Ulubiony twórca",[2,3,5,8,10,15], M.dirMax, n=>"tytułów jednego twórcy");
+  add("people","dirs","Twórcy",[10,50,100,250,500,1000], M.dirs, n=>"różnych twórców");
+  add("people","actmax","Ulubiony aktor",[5,10,15,20,30,50], M.actMax, n=>"tytułów z jednym aktorem");
+  add("people","actors","Aktorzy",[100,500,1000,2500,5000,10000], M.actors, n=>"różnych aktorów");
+  add("people","comps","Wytwórnie",[10,50,100,250,500,1000], M.comps, n=>"różnych wytwórni");
+  // Oceny i komentarze
+  add("rate","rated","Oceny",[1,10,25,50,100,250,500,750,1000,1500,2000], M.rated, n=>"ocenionych tytułów");
+  add("rate","r10","Arcydzieła",[1,5,10,25,50,100], M.rated10, n=>"ocen 10");
+  add("rate","rlow","Krytyk",[1,5,10,25], M.ratedLow, n=>"ocen 3 lub niżej");
+  add("rate","comm","Komentarze",[1,5,10,25,50,100], M.comments, n=>"komentarzy");
+  // Książki
+  add("books","books","Książki",[1,5,10,25,50,75,100,150,200,300,500], M.books, n=>achPl(n,"przeczytana","przeczytane","przeczytanych"));
+  add("books","pages","Strony",[500,1000,2500,5000,10000,25000,50000,100000,250000], M.pages, n=>"przeczytanych stron");
+  const bg = [...new Set([...ACH_BOOK_GENRES, ...Object.keys(M.bkGenre)])];
+  for (const g of bg) add("books", `bg:${g}`, g, [1,5,10,25,50], M.bkGenre[g], n=>achPl(n,"książka","książki","książek"));
+  for (const [f, nm] of [["paper","Papier"],["ebook","E-booki"],["audio","Audiobooki"]]) add("books", `bf:${f}`, nm, [1,10,25,50,100], M.bkFormat[f], n=>achPl(n,"książka","książki","książek"));
+  add("books","authmax","Ulubiony autor",[2,3,5,10], M.authMax, n=>"książek jednego autora");
+  add("books","authors","Autorzy",[5,10,25,50,100], M.authors, n=>"różnych autorów");
+  for (const a of out) a.done = a.have >= a.need;
+  return out;
 }
+
+function computeAchievements(){ return achDefs(achMetrics()); }
 
 function achTile(a){
   const pct = Math.min(100, Math.round(a.have / a.need * 100));
@@ -70,42 +202,53 @@ function achTile(a){
   </div>`;
 }
 
-// Karta w Ogólnych: zdobyte (najwyższy próg z każdej grupy) + najbliższe do zdobycia
-function achievementsCardHtml(){
+// ---- Zakładka „Osiągnięcia” ----
+function renderAchievementsTab(){
+  const box = document.getElementById("ach-content");
+  if (!box) return;
   const list = computeAchievements();
   const done = list.filter(a=>a.done).length;
-  const best = [];
-  const groups = [...new Set(list.map(a=>a.key))];
-  for (const k of groups) {
-    const g = list.filter(a=>a.key === k);
-    const lastDone = [...g].reverse().find(a=>a.done);
-    const next = g.find(a=>!a.done);
-    if (lastDone) best.push(lastDone);
-    if (next) best.push(next);
+  const opts = [{k:"all", l:"Wszystkie"}, {k:"next", l:"Najbliższe do zdobycia"}, {k:"done", l:"Zdobyte"}, ...ACH_CATS.map(([k,l])=>({k, l}))]
+    .map(o=>{ const sub = o.k==="all"||o.k==="next" ? list : o.k==="done" ? list.filter(a=>a.done) : list.filter(a=>a.cat===o.k); return {...o, n: sub.filter(a=>a.done).length, t: sub.length}; });
+  const cur = opts.find(o=>o.k===activeAchCat) || opts[0];
+  let body = "";
+  const section = (title, arr)=>arr.length ? `<div class="ach-sec">${escapeHtml(title)} <span>${arr.filter(a=>a.done).length} / ${arr.length}</span></div><div class="ach-grid ach-grid3">${arr.map(achTile).join("")}</div>` : "";
+  if (activeAchCat === "next") {
+    const next = [];
+    const seen = new Set();
+    for (const a of list) { const key = a.id.replace(/-\d+$/, ""); if (!a.done && !seen.has(key)) { seen.add(key); if (a.have > 0) next.push(a); } }
+    next.sort((a,b)=>b.have/b.need - a.have/a.need);
+    body = section("Najbliższe do zdobycia", next.slice(0, 30));
+  } else if (activeAchCat === "done") {
+    body = ACH_CATS.map(([k,l])=>section(l, list.filter(a=>a.cat===k && a.done))).join("");
+    if (!done) body = `<div class="fl-note">Jeszcze nic nie zdobyto.</div>`;
+  } else {
+    const cats = activeAchCat === "all" ? ACH_CATS : ACH_CATS.filter(([k])=>k===activeAchCat);
+    body = cats.map(([k,l])=>section(l, list.filter(a=>a.cat===k))).join("");
   }
-  // najpierw zdobyte, potem najbliższe (po % postępu)
-  const got = best.filter(a=>a.done), next = best.filter(a=>!a.done).sort((a,b)=>b.have/b.need - a.have/a.need);
-  const nNext = Math.min(next.length, 4), nGot = Math.min(got.length, 8 - nNext);
-  const shown = [...got.slice(0, nGot), ...next.slice(0, 8 - nGot)];
-  const all = list.map(achTile).join("");
-  return `<div class="sx-card ach-card"><h3>Osiągnięcia <span class="ach-cnt">${done} z ${list.length}</span><button type="button" class="st-all ach-all"></button></h3>
-    <div class="ach-grid ach-short">${shown.map(achTile).join("")}</div>
-    <div class="ach-grid ach-full">${all}</div></div>`;
-}
-document.addEventListener("click", (e)=>{
-  const b = e.target.closest(".ach-all");
-  if (!b) return;
-  e.stopPropagation();
-  const card = b.closest(".ach-card");
-  card.classList.toggle("ach-open");
-  achUpdateLink(card);
-}, true);
-function achUpdateLink(card){
-  const b = card && card.querySelector(".ach-all");
-  if (b) { b.hidden = false; b.textContent = card.classList.contains("ach-open") ? "zwiń ‹" : "wszystkie ›"; }
+  box.innerHTML = `
+    <div class="fl-sum"><div class="fl-big">${fmtNum(done)}<span> / ${fmtNum(list.length)}</span></div><div class="fl-sub">zdobytych osiągnięć</div><div class="fl-bar"><i style="width:${(done/list.length*100).toFixed(1)}%"></i></div></div>
+    <div class="fl-regs"><div class="fl-dd" id="ach-dd">
+      <button type="button" class="fl-dd-btn" id="ach-dd-btn"><span>${escapeHtml(cur.l)}</span><small>${cur.k==="next" ? "" : `${cur.n}/${cur.t}`}</small><span class="fl-dd-chev">⌄</span></button>
+      <div class="fl-dd-list" id="ach-dd-list" hidden>${opts.map(o=>`<button type="button" class="fl-dd-opt${o.k===activeAchCat?" on":""}" data-k="${o.k}"><span>${escapeHtml(o.l)}</span><small>${o.k==="next" ? "" : `${o.n}/${o.t}`}</small>${o.k===activeAchCat?'<span class="fl-dd-ok">✓</span>':''}</button>`).join("")}</div>
+    </div></div>
+    ${body}
+    <div class="fl-note">Osiągnięcia zdobywasz automatycznie – liczą się z Twojej bazy (obejrzane tytuły, daty obejrzenia, oceny, książki).</div>`;
+  const ddBtn = box.querySelector("#ach-dd-btn"), ddList = box.querySelector("#ach-dd-list");
+  const closeDd = ()=>{ ddList.hidden = true; ddBtn.classList.remove("open"); document.removeEventListener("click", outside, true); };
+  const outside = (e)=>{ if (!box.querySelector("#ach-dd").contains(e.target)) closeDd(); };
+  ddBtn.addEventListener("click", ()=>{
+    if (ddList.hidden) { ddList.hidden = false; ddBtn.classList.add("open"); setTimeout(()=>document.addEventListener("click", outside, true), 0); }
+    else closeDd();
+  });
+  ddList.querySelectorAll(".fl-dd-opt").forEach(o=>o.addEventListener("click", ()=>{
+    closeDd(); activeAchCat = o.dataset.k; renderAchievementsTab();
+    const sc = document.querySelector("#tab-achievements .fl-scroll"); if (sc) sc.scrollTop = 0;
+  }));
 }
 
 // ---- Nowe osiągnięcie: okienko ----
+const ACH_VERSION = 2;
 let _achT = null;
 function checkNewAchievements(){
   clearTimeout(_achT);
@@ -114,12 +257,13 @@ function checkNewAchievements(){
       if (typeof db === "undefined" || !db || !Array.isArray(db.items)) return;
       const list = computeAchievements();
       const now = list.filter(a=>a.done).map(a=>a.id);
-      if (!Array.isArray(db.ach_known)) { db.ach_known = now; setDirty(true); return; }
+      // pierwsze uruchomienie (lub nowy zestaw odznak) – tylko zapamiętaj, bez okienka
+      if (!Array.isArray(db.ach_known) || db.ach_v !== ACH_VERSION) { db.ach_known = now; db.ach_v = ACH_VERSION; setDirty(true); return; }
       const known = new Set(db.ach_known);
       const fresh = list.filter(a=>a.done && !known.has(a.id));
       if (fresh.length || now.length !== db.ach_known.length) { db.ach_known = now; setDirty(true); }
-      // tylko pojedyncze zdobycze (nie przy imporcie/synchronizacji)
-      if (fresh.length && fresh.length <= 3) showNewAchievementDialog(fresh, now.length, list.length);
+      if (fresh.length && fresh.length <= 4) showNewAchievementDialog(fresh, now.length, list.length);
+      if (typeof activeMain !== "undefined" && activeMain === "achievements") renderAchievementsTab();
     } catch(e) { console.error(e); }
   }, 900);   // po okienku flagi
 }
@@ -127,18 +271,13 @@ function showNewAchievementDialog(items, done, total){
   const ov = openOverlay(`<div class="modal-body nf-body">
       <div class="nf-top">${items.length === 1 ? "Nowe osiągnięcie!" : "Nowe osiągnięcia!"}</div>
       <div class="ach-grid ach-pop">${items.map(achTile).join("")}</div>
-      <div class="nf-count"><b>${done}</b> / ${total} zdobytych</div>
+      <div class="nf-count"><b>${fmtNum(done)}</b> / ${fmtNum(total)} zdobytych</div>
       <div class="fl-bar nf-bar"><i style="width:${(done/total*100).toFixed(1)}%"></i></div>
     </div>
     <div class="modal-footer nf-foot"><button class="btn secondary" id="ach-show">Zobacz wszystkie</button><button class="btn" id="ach-ok">Super!</button></div>`);
   ov.classList.add("nf-overlay");
   const close = ()=>closeOverlay(ov);
   ov.querySelector("#ach-ok").addEventListener("click", close);
-  ov.querySelector("#ach-show").addEventListener("click", ()=>{
-    close();
-    if (typeof switchMainTab === "function") switchMainTab("stats");
-    if (typeof switchStatsTab === "function") switchStatsTab("general");
-    setTimeout(()=>{ const c = document.querySelector(".ach-card"); if (c) { c.classList.add("ach-open"); achUpdateLink(c); c.scrollIntoView({block:"start", behavior:"smooth"}); } }, 300);
-  });
+  ov.querySelector("#ach-show").addEventListener("click", ()=>{ close(); activeAchCat = "done"; if (typeof switchMainTab === "function") switchMainTab("achievements"); });
   ov.addEventListener("click", (e)=>{ if (e.target === ov) close(); });
 }

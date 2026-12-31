@@ -217,7 +217,6 @@ function stLayoutGeneral(){
   // Ogólne bez „Więcej”: gatunki i aktorzy są w zakładkach Seriale / Filmy
   const pane = document.getElementById("pane-stats-general");
   if (!pane) return;
-  pane.querySelectorAll(".ach-card").forEach(c=>{ if (typeof achUpdateLink === "function") achUpdateLink(c); });
   pane.querySelectorAll(":scope > .st-more").forEach(n=>n.remove());
   const src = pane.querySelector(".st-src");
   if (src) src.remove();
