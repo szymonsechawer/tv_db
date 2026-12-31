@@ -181,6 +181,55 @@ function applyNewInfoLayout(overlay, ctx){
   // Serial: "Sezony i odcinki" jako osobna, trzecia strona (przesunięcie w lewo)
   const seasonsPane = page2.querySelector("#vpane-seasons");
   const infoPane = page2.querySelector("#vpane-info");
+  // Strona "Komentarze" (na prawo od Informacji): własne notatki, zapis na bieżąco
+  let pageC = null;
+  if (!preview) {
+    pageC = document.createElement("div");
+    pageC.className = "vd-page vd-page-rest vd-page-comments";
+    pageC.appendChild(mkPageTitle("Komentarze"));
+    // Komentarz zablokowany; zmiana tylko przez "Edytuj" i zapis przez "Zapisz"
+    const ta = document.createElement("textarea");
+    ta.className = "vd-comment";
+    ta.readOnly = true;
+    const bar = document.createElement("div");
+    bar.className = "vd-cm-bar";
+    pageC.append(ta, bar);
+    let editing = false;
+    const saved = ()=> (findItem(id) || cur()).comment || "";
+    const draw = ()=>{
+      ta.readOnly = !editing;
+      ta.classList.toggle("on", editing);
+      ta.placeholder = editing ? "Wpisz własne notatki…" : "Brak komentarza.";
+      if (readOnly) { bar.innerHTML = ""; return; }
+      bar.innerHTML = editing
+        ? `<button type="button" class="btn secondary" data-cm="cancel">Anuluj</button><button type="button" class="btn" data-cm="save">Zapisz</button>`
+        : `<button type="button" class="btn" data-cm="edit">${saved() ? "Edytuj komentarz" : "Dodaj komentarz"}</button>`;
+    };
+    ta.value = saved();
+    bar.addEventListener("click", (e)=>{
+      const b = e.target.closest("[data-cm]");
+      if (!b) return;
+      const act = b.dataset.cm;
+      if (act === "edit") {
+        editing = true; draw();
+        ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+      } else if (act === "cancel") {
+        editing = false; ta.value = saved(); draw();
+      } else if (act === "save") {
+        const it = findItem(id);
+        if (it) {
+          const v = ta.value.replace(/\s+$/, "");
+          if (v) it.comment = v; else delete it.comment;
+          ta.value = v;
+          setDirty(true);
+          if (typeof showToast === "function") showToast("Zapisano komentarz");
+        }
+        editing = false; draw();
+      }
+    });
+    draw();
+    pages.appendChild(pageC);
+  }
   let page3 = null;
   if (type === TYPE_SERIES && seasonsPane && tabs) {
     page3 = document.createElement("div");
@@ -190,7 +239,8 @@ function applyNewInfoLayout(overlay, ctx){
     page3.appendChild(seasonsPane);
     pages.appendChild(page3);
   }
-  const pageCount = page3 ? 3 : 2;
+  const pageCount = pages.children.length;
+  const seasonsIdx = page3 ? [...pages.children].indexOf(page3) : -1;
   scroll.appendChild(pages);
   scroll.classList.add("vd-paged");
   const dotsEl = document.createElement("div");
@@ -209,7 +259,7 @@ function applyNewInfoLayout(overlay, ctx){
     dotsEl.querySelectorAll("button").forEach((b,j)=>b.classList.toggle("on", i===j));
     if (page3 && i !== lastPage) {
       // odśwież sezony przy wejściu na stronę 3 (np. po odhaczeniu odcinka)
-      if (i === 2 && vtabSeasonsBtn) { vtabSeasonsBtn.click(); showBothPanes(); }
+      if (i === seasonsIdx && vtabSeasonsBtn) { vtabSeasonsBtn.click(); showBothPanes(); }
       else if (vtabInfoBtn) { vtabInfoBtn.click(); showBothPanes(); }
     }
     lastPage = i;
