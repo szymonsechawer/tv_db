@@ -179,7 +179,7 @@ function stLayoutPane(kind){
   let itemNodes;
   if (kind === "series") {
     // W liczbach: bez powtórek z Ogólnych (dokończone, najszybciej) i z kafelków (postęp)
-    const m = [minis(byT("Odcinki"))[0], minis(byT("Odcinki"))[1], minis(byT("Średni czas na serial"))[0], minis(byT("Dokończone a porzucone"))[1]].filter(Boolean);
+    const m = [minis(byT("Odcinki"))[0], minis(byT("Odcinki"))[1]].filter(Boolean);
     const nums = m.length ? stCardEl("W liczbach", "") : null;
     if (nums) { const g = document.createElement("div"); g.className = "sx-two"; m.forEach(x=>g.appendChild(x)); nums.appendChild(g); }
     const decCard = stSegCardEl("dec-series", "Seriale", [{label:"Dekady", nodes:[byT("Seriale wg dekady premiery")]}, {label:"Sezony", nodes:[byT("Liczba sezonów")]}]);
