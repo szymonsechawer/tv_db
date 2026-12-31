@@ -187,25 +187,47 @@ function applyNewInfoLayout(overlay, ctx){
     pageC = document.createElement("div");
     pageC.className = "vd-page vd-page-rest vd-page-comments";
     pageC.appendChild(mkPageTitle("Komentarze"));
+    // Komentarz zablokowany; zmiana tylko przez "Edytuj" i zapis przez "Zapisz"
     const ta = document.createElement("textarea");
     ta.className = "vd-comment";
-    ta.placeholder = "Wpisz własne notatki…";
-    ta.value = (cur().comment || "");
-    if (readOnly) ta.readOnly = true;
-    let saveT = null;
-    const saveComment = ()=>{
-      clearTimeout(saveT); saveT = null;
-      const it = findItem(id);
-      if (!it) return;
-      const v = ta.value.replace(/\s+$/, "");
-      if ((it.comment || "") === v) return;
-      if (v) it.comment = v; else delete it.comment;
-      setDirty(true);
+    ta.readOnly = true;
+    const bar = document.createElement("div");
+    bar.className = "vd-cm-bar";
+    pageC.append(ta, bar);
+    let editing = false;
+    const saved = ()=> (findItem(id) || cur()).comment || "";
+    const draw = ()=>{
+      ta.readOnly = !editing;
+      ta.classList.toggle("on", editing);
+      ta.placeholder = editing ? "Wpisz własne notatki…" : "Brak komentarza.";
+      if (readOnly) { bar.innerHTML = ""; return; }
+      bar.innerHTML = editing
+        ? `<button type="button" class="btn secondary" data-cm="cancel">Anuluj</button><button type="button" class="btn" data-cm="save">Zapisz</button>`
+        : `<button type="button" class="btn" data-cm="edit">${saved() ? "Edytuj komentarz" : "Dodaj komentarz"}</button>`;
     };
-    ta.addEventListener("input", saveComment);
-    ta.addEventListener("blur", saveComment);
-    ctx.saveComment = saveComment;
-    pageC.appendChild(ta);
+    ta.value = saved();
+    bar.addEventListener("click", (e)=>{
+      const b = e.target.closest("[data-cm]");
+      if (!b) return;
+      const act = b.dataset.cm;
+      if (act === "edit") {
+        editing = true; draw();
+        ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+      } else if (act === "cancel") {
+        editing = false; ta.value = saved(); draw();
+      } else if (act === "save") {
+        const it = findItem(id);
+        if (it) {
+          const v = ta.value.replace(/\s+$/, "");
+          if (v) it.comment = v; else delete it.comment;
+          ta.value = v;
+          setDirty(true);
+          if (typeof showToast === "function") showToast("Zapisano komentarz");
+        }
+        editing = false; draw();
+      }
+    });
+    draw();
     pages.appendChild(pageC);
   }
   let page3 = null;

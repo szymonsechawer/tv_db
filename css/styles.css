@@ -1588,4 +1588,8 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 /* Okno informacji: strona Komentarze */
 .vd-page-comments{display:flex;flex-direction:column;}
 .vd-comment{flex:1;min-height:220px;width:100%;box-sizing:border-box;resize:none;background:var(--bg-entry);color:var(--text-light);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font:inherit;font-size:16px;line-height:1.45;margin-bottom:6px;}
-.vd-comment:focus{outline:none;border-color:#3b8fd9;}
+.vd-comment:focus{outline:none;}
+.vd-comment.on{border-color:#3b8fd9;}
+.vd-comment[readonly]{opacity:.92;}
+.vd-cm-bar{display:flex;gap:8px;padding:4px 0 6px;}
+.vd-cm-bar .btn{flex:1;height:44px;margin:0;border-radius:12px;font-weight:700;}
