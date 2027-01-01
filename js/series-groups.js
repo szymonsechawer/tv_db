@@ -80,11 +80,12 @@ function renderSeriesGroupsTab(){
     root.innerHTML = `<button type="button" class="sg-back">‹ Wszystkie serie</button><div class="lc-list sg-items"></div>`;
     root.querySelector(".sg-back").addEventListener("click", ()=>{ sgOpenKey = null; renderSeriesGroupsTab(); });
     const entries = open.rows.map(r=>({
-      poster_path: r.item.poster_path, title: r.item.title,
+      title: r.item.title,
       sub: sgYear(r.date), right: r.type === TYPE_MOVIE ? "Film" : "Serial", kind: r.type,
       onOpen: ()=>openViewDialog(r.item.id),
     }));
     renderSimpleCards(root.querySelector(".sg-items"), entries, "Brak tytułów.");
+    root.querySelectorAll(".sg-items .hm-po").forEach(p=>p.remove());
   } else {
     const cards = all.map((g, i)=>`<button type="button" class="sg-card" data-i="${i}">
       <div class="sg-top"><span class="sg-name">${escapeHtml(g.name)}</span></div></button>`).join("")
