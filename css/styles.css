@@ -1884,3 +1884,4 @@ body.menu-mode.on-rec #button-bar-sort-row{display:none !important;}
 .rc-pager{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain;}
 .rc-pager::-webkit-scrollbar{display:none;}
 .rc-page{flex:0 0 100%;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch;scroll-snap-align:start;scroll-snap-stop:always;padding:0 1px 24px;box-sizing:border-box;}
+.yr-card.yr-best{border:1.5px solid rgba(255,255,255,.85);}

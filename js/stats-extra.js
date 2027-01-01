@@ -195,7 +195,7 @@ function sxFirstEpisodeTs(entries){
   for (const e of entries) if (e.kind === "ep") { const f = first.get(e.item.id); if (!f || e.ts < f) first.set(e.item.id, e.ts); }
   return [...first.values()];
 }
-function sxYearCard(entries, year){
+function sxYearCard(entries, year, isTop){
   const now = new Date();
   const y = year || now.getFullYear();
   const isCur = y === now.getFullYear();
@@ -229,7 +229,7 @@ function sxYearCard(entries, year){
     </div>
     ${a.min ? `<div class="yr-bars">${bars}</div>
     <div class="yr-leg"><span><i class="yr-e"></i>Seriale ${sxNum(Math.round(a.epMin/60))} h</span><span><i class="yr-m"></i>Filmy ${sxNum(Math.round(a.movMin/60))} h</span></div>` : ""}`;
-  return `<div class="sx-card yr-card${isCur ? "" : " yr-past"}"><h3>${y} w skrócie</h3>${body}</div>`;
+  return `<div class="sx-card yr-card${isCur ? "" : " yr-past"}${isTop ? " yr-best" : ""}"><h3>${y} w skrócie</h3>${body}</div>`;
 }
 // Lata, w których cokolwiek obejrzano/przeczytano (od najnowszego)
 function sxActiveYears(entries){
@@ -241,7 +241,14 @@ function sxActiveYears(entries){
 }
 function buildYearSummariesHtml(){
   const entries = sxEntriesDetailed();
-  return `<div class="yr-list">${sxActiveYears(entries).map(y=>sxYearCard(entries, y)).join("")}</div>`;
+  const years = sxActiveYears(entries);
+  // rok z największą liczbą obejrzanych godzin (seriale + filmy) – biała ramka
+  let topY = null, topMin = 0;
+  for (const y of years) {
+    const m = sxYearSum(entries, new Date(y,0,1).getTime(), new Date(y,11,31,23,59,59,999).getTime()).min;
+    if (m > topMin) { topMin = m; topY = y; }
+  }
+  return `<div class="yr-list">${years.map(y=>sxYearCard(entries, y, y === topY && years.length > 1)).join("")}</div>`;
 }
 function sxYearCompareCard(entries){
   const now = new Date(), y = now.getFullYear();
