@@ -526,7 +526,7 @@ function sxHabitsDetail(entries){
   const mWork = wdM.slice(0,5).reduce((a,b)=>a+b,0), mWeek = wdM[5] + wdM[6];
   const avg = (m,n)=>n ? fmtH(m/n) : "0 h";
   const split = `<div class="sx-two hb-split"><div class="sx-mini"><small>Dni robocze</small><b>${avg(mWork,nWork)}</b><small>śr. dziennie · ${Math.round(mWork/total*100)}% czasu</small></div><div class="sx-mini"><small>Weekend</small><b>${avg(mWeek,nWeek)}</b><small>śr. dziennie · ${Math.round(mWeek/total*100)}% czasu</small></div></div>`;
-  return `<div class="hb-legend"><span class="s">Seriale</span><span class="f">Filmy</span></div><div class="st-sub hb-sub">Pora dnia</div><div class="hb-parts">${partRows}</div>
+  return `<div class="st-sub hb-sub">Pora dnia</div><div class="hb-parts">${partRows}</div>
     <div class="st-sub hb-sub">Dni tygodnia</div><div class="hb-week">${cols}</div>
     <div class="st-sub hb-sub">Dni robocze a weekend</div>${split}`;
 }
