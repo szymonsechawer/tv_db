@@ -107,7 +107,11 @@ function renderRecommendedTable(type){
       wrap.querySelectorAll(".lc-card.selected").forEach(c=>c.classList.remove("selected"));
       card.classList.add("selected");
     });
-    addDoubleActivation(card, ()=>recOpenPreview(type, r));
+    addDoubleActivation(card, async ()=>{
+      if (card.dataset.busy) return;
+      card.dataset.busy = "1"; card.classList.add("rc-loading");
+      try { await recOpenPreview(type, r); } finally { delete card.dataset.busy; card.classList.remove("rc-loading"); }
+    });
   });
 }
 
@@ -119,7 +123,7 @@ function recOpenPreview(type, r){
   const previewItem = {id: "preview:" + type + ":" + r.id, type, title, original_title: orig && orig !== title ? orig : "",
     premiere_date: year, poster_path: r.poster_path || null, tmdb_id: r.id, tmdb_rating: r.vote_average || 0, tmdb_votes: r.vote_count || 0,
     description: r.overview || "", tags: [], rating: 0, seasons: []};
-  return openViewDialog(previewItem, {preview: true, tmdbHit: r, tmdbType: type, askStatus: ()=>recAskStatus(type, title)});
+  return tmdbFillPreviewSeasons(previewItem).then(()=>openViewDialog(previewItem, {preview: true, tmdbHit: r, tmdbType: type, askStatus: ()=>recAskStatus(type, title)}));
 }
 
 // Pytanie: do której listy dodać (Filmy: Zakończone/Planowane, Seriale: Oglądane/Planowane)

@@ -1869,3 +1869,4 @@ body.menu-mode.on-rec #button-bar-sort-row{display:none !important;}
 .rc-list .rc-card .hm-s{font-size:12px;margin-top:1px;}
 .rc-ask{font-size:15px;margin-bottom:12px;}
 .rc-ask-btns{display:flex;gap:10px;}.rc-ask-btns .btn{flex:1;padding:12px 8px;}
+.rc-card.rc-loading{opacity:.55;}
