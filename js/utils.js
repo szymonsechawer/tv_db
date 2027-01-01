@@ -29,6 +29,7 @@ function normalizeSettings(s){
     if (typeof s.tmdb_auto === "boolean") out.tmdb_auto = s.tmdb_auto;
     if (["v1","v2","v3","v4","v5"].includes(s.ui_version)) out.ui_version = s.ui_version;
     if (typeof s.theme === "string") out.theme = s.theme;
+    if (Array.isArray(s.my_platforms)) out.my_platforms = s.my_platforms.filter(x=>typeof x === "string");
   }
   return out;
 }
