@@ -88,24 +88,30 @@ function renderRecommendedTab(){
   }
   const rows = [];
   const ml = mov ? mov.list : [], sl = ser ? ser.list : [];
-  for (let i = 0; i < Math.max(ml.length, sl.length); i++) {
-    if (ml[i]) rows.push({type: TYPE_MOVIE, r: ml[i]});
-    if (sl[i]) rows.push({type: TYPE_SERIES, r: sl[i]});
-  }
+  // najpierw seriale, potem filmy – każda grupa w osobnej ramce
+  for (const r of sl) rows.push({type: TYPE_SERIES, r});
+  for (const r of ml) rows.push({type: TYPE_MOVIE, r});
   let body;
   if (!hasKey) body = `<div class="lc-empty">Dodaj klucz API TMDb w Ustawieniach, aby zobaczyć polecane tytuły.</div>`;
   else if (!rows.length && recTabBusy) body = `<div class="lc-empty">Pobieranie z TMDb…</div>`;
   else if (!rows.length) body = `<div class="lc-empty">Brak tytułów.</div>`;
-  else body = rows.map(({type, r}, i)=>{
+  else {
+  const card = ({type, r}, i)=>{
     const title = (type === TYPE_MOVIE ? r.title : r.name) || (type === TYPE_MOVIE ? r.original_title : r.original_name) || "(bez tytułu)";
     const year = String((type === TYPE_MOVIE ? r.release_date : r.first_air_date) || "").slice(0, 4);
     const rating = r.vote_average ? formatRating(Math.round(r.vote_average * 10) / 10) : "";
     return `<div class="hm-card hm-mini lc-card rc-card ${type === TYPE_MOVIE ? "hm-mov" : "hm-ser"}" data-idx="${i}">
       <div class="hm-in"><div class="hm-t">${escapeHtml(title)}</div><div class="hm-s rc-kind">${type === TYPE_MOVIE ? "Film" : "Serial"}</div>${year ? `<div class="hm-s">${escapeHtml(year)}</div>` : ""}</div>
       ${rating ? `<div class="lc-rate">${escapeHtml(rating)}</div>` : ""}</div>`;
-  }).join("");
+  };
+  const group = (type, label)=>{
+    const html = rows.map((x, i)=>x.type === type ? card(x, i) : "").join("");
+    return html ? `<div class="rc-box"><div class="rc-box-h">${label}</div><div class="lc-list rc-list">${html}</div></div>` : "";
+  };
+  body = group(TYPE_SERIES, "Seriale") + group(TYPE_MOVIE, "Filmy");
+  }
   const date = (mov && mov.date) || (ser && ser.date) || "";
-  root.innerHTML = `<div class="lc-list rc-list">${body}</div>
+  root.innerHTML = `${rows.length ? body : `<div class="lc-list rc-list">${body}</div>`}
     <div class="mn-foot"><span>Trending w tym tygodniu${date ? " · " + escapeHtml(formatDateDMY(date)) : ""} · TMDb</span>${hasKey ? `<button type="button" class="rc-refresh"${recTabBusy ? " disabled" : ""}>${recTabBusy ? "Odświeżanie…" : "Odśwież"}</button>` : ""}</div>`;
   const rf = root.querySelector(".rc-refresh");
   if (rf) rf.addEventListener("click", ()=>recRefreshAll(true));
