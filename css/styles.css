@@ -1245,7 +1245,7 @@ button.share-row{width:100%;background:none;border:none;padding:0;margin:0;font:
 .pa-body .share-row .genre-bar-track{grid-area:b;height:7px;margin:0;}
 
 /* Flagi świata */
-#tab-flags,#tab-achievements,#tab-diary,#tab-recommended{flex-direction:column;}
+#tab-flags,#tab-achievements,#tab-diary,#tab-recommended,#tab-seriesgroups{flex-direction:column;}
 .fl-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 24px;}
 .fl-sum{background:var(--bg-entry);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:10px;}
 .fl-big{font-size:30px;font-weight:800;line-height:1;}
@@ -1905,3 +1905,18 @@ body.menu-mode.on-rec #button-bar-sort-row{display:none !important;}
 .hb-legend span{display:flex;align-items:center;gap:6px;}.hb-legend span::before{content:"";width:10px;height:10px;border-radius:3px;}
 .hb-legend .s::before{background:#3b8fd9;}.hb-legend .f::before{background:#4cc06e;}
 .hb-legend + .hb-sub{margin-top:8px !important;}
+/* Serie */
+.sg-seg{margin:2px 0 10px;}.sg-seg button{font-size:12px !important;padding-left:2px !important;padding-right:2px !important;}
+.sg-list{display:flex;flex-direction:column;gap:8px;padding-bottom:20px;}
+.sg-card{display:block;width:100%;text-align:left;font:inherit;color:var(--text-light);background:var(--bg-entry);border:1px solid var(--border);border-radius:14px;padding:11px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.sg-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+.sg-name{font-size:15.5px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sg-cnt{flex:none;font-size:13px;font-weight:800;color:var(--text-muted);}
+.sg-bar{height:6px;border-radius:3px;background:rgba(127,127,127,.22);overflow:hidden;margin:8px 0 6px;}.sg-bar i{display:block;height:100%;background:#4cc06e;border-radius:3px;}
+.sg-sub{font-size:12px;color:var(--text-muted);font-weight:600;}
+.sg-mh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}.sg-mh small{font-size:13px;color:var(--text-muted);font-weight:700;}
+.sg-body{max-height:62vh;overflow-y:auto;}
+.sg-st{font-style:normal;font-size:12.5px;font-weight:700;color:var(--text-muted);white-space:nowrap;flex:none;}
+.sg-st.seen{color:#4cc06e;}
+.sg-row.sg-missing .t b{color:var(--text-muted);}
+.sg-st.miss{color:var(--text-muted);opacity:.75;}
