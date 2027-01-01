@@ -2,9 +2,8 @@
 // series-groups.js — zakładka "Serie" (Więcej):
 // serie wyłącznie z Twoich tagów (nic nie pobiera z TMDb).
 // ============================================================
-let sgFilter = 0;   // 0 = Do obejrzenia, 1 = Ukończone, 2 = Wszystkie
 
-function sgCap(t){ t = String(t||"").trim(); if (/^[a-z]{1,3}$/i.test(t)) return t.toUpperCase(); return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; }
+function sgCap(t){ t = String(t||"").trim(); if (/^[a-z]{1,3}$/i.test(t)) return t.toUpperCase(); return t.split(/(\s+)/).map(w=>w.charAt(0).toUpperCase() + w.slice(1)).join(""); }
 function sgColName(t){ return String(t||"").replace(/\s*[-–:]?\s*kolekcja\s*[-–:]?\s*/i, " ").trim() || t; }
 function sgYear(d){ const m = String(d||"").match(/\d{4}/); return m ? m[0] : ""; }
 function sgItemDate(i){ return String(i.premiere_date || i.release_date || i.first_air_date || ""); }
@@ -55,21 +54,11 @@ function renderSeriesGroupsTab(){
   const root = document.getElementById("sg-content");
   if (!root) return;
   const all = sgBuildGroups();
-  const todo = all.filter(g=>g.seen < g.total), done = all.filter(g=>g.seen === g.total);
-  // W trakcie najpierw (najbliżej końca), potem jeszcze nie zaczęte
-  todo.sort((a,b)=>((b.seen > 0) - (a.seen > 0)) || (b.seen/b.total - a.seen/a.total) || b.total - a.total || a.name.localeCompare(b.name, "pl"));
-  done.sort((a,b)=>b.total - a.total || a.name.localeCompare(b.name, "pl"));
-  const lists = [todo, done, [...todo, ...done]];
-  const list = lists[sgFilter];
-  const labels = [`Do obejrzenia (${todo.length})`, `Ukończone (${done.length})`, `Wszystkie (${all.length})`];
-  const cards = list.map((g, i)=>{
-    return `<button type="button" class="sg-card" data-i="${i}">
-      <div class="sg-top"><span class="sg-name">${escapeHtml(g.name)}</span></div>
-</button>`;
-  }).join("") || `<div class="lc-empty">${sgFilter === 1 ? "Żadna seria nie jest jeszcze ukończona." : "Brak serii. Dodaj tag do tytułów, a pojawią się tutaj."}</div>`;
-  root.innerHTML = `<div class="st-seg sg-seg">${labels.map((l, i)=>`<button type="button" data-f="${i}" class="${i === sgFilter ? "on" : ""}">${l}</button>`).join("")}</div>
-    <div class="sg-list">${cards}</div>`;
-  root.querySelectorAll(".sg-seg button").forEach(b=>b.addEventListener("click", ()=>{ sgFilter = Number(b.dataset.f); renderSeriesGroupsTab(); }));
+  const list = all.sort((a,b)=>a.name.localeCompare(b.name, "pl"));
+  const cards = list.map((g, i)=>`<button type="button" class="sg-card" data-i="${i}">
+      <div class="sg-top"><span class="sg-name">${escapeHtml(g.name)}</span></div></button>`).join("")
+    || `<div class="lc-empty">Brak serii. Dodaj tag do tytułów, a pojawią się tutaj.</div>`;
+  root.innerHTML = `<div class="sg-list">${cards}</div>`;
   root.querySelectorAll(".sg-card").forEach(c=>c.addEventListener("click", ()=>sgOpenGroup(list[Number(c.dataset.i)])));
 }
 
