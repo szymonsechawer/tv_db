@@ -1190,6 +1190,7 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
     titleInput.focus();
 
     let tmdbId = isNew ? null : (item.tmdb_id || null);
+    let releaseFull = isNew ? "" : (item.release_full || "");   // pełna data premiery z TMDb (do sortowania)
     let genres = isNew ? [] : [...(item.genres||[])];
     const tmdbStatus = overlay.querySelector("#tmdb-status");
 
@@ -1249,6 +1250,7 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
       originalTitleInput.value = (orig && orig!==titleInput.value) ? orig : "";
       const d = sugDate(r);
       if (d) dateInput.value = d.slice(0,4);
+      releaseFull = /^\d{4}-\d{2}-\d{2}$/.test(d||"") ? d : "";
       setTmdbStatus("Pobieranie szczegółów z TMDb…");
       try {
         if (type===TYPE_MOVIE) {
@@ -2235,6 +2237,8 @@ function openItemDialog({item, itemType, prefillTmdb, preset}){
       if (origTitleVal) resultItem.original_title = origTitleVal;
       else delete resultItem.original_title;
       resultItem.premiere_date = premiereDate;
+      if (releaseFull && releaseFull.slice(0,4) === String(extractYear(premiereDate)||"")) resultItem.release_full = releaseFull;
+      else delete resultItem.release_full;
       const ageCertVal = ageCertInput.value.trim();
       if (ageCertVal) resultItem.age_certification = ageCertVal;
       else delete resultItem.age_certification;
