@@ -263,8 +263,7 @@ function sxYearCompareCard(entries){
   const diff = (x, y2, fmt)=>{
     const d = x - y2;
     if (Math.round(d) === 0) return `<span class="sx-d eq">= tyle samo</span>`;
-    const pct = y2 > 0 ? ` (${Math.round(Math.abs(d)/y2*100)}%)` : "";
-    return `<span class="sx-d ${d > 0 ? "up" : "down"}">${d > 0 ? "▲ +" : "▼ −"}${fmt(Math.abs(d))}${pct}</span>`;
+    return `<span class="sx-d ${d > 0 ? "up" : "down"}">${d > 0 ? "▲ +" : "▼ −"}${fmt(Math.abs(d))}</span>`;
   };
   const tile = (label, val, d)=>`<div class="sx-mini sx-mm"><small>${label}</small><b>${val}</b>${d}</div>`;
   const h = (m)=>`${sxNum(Math.round(m/60))} h`;
