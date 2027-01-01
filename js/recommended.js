@@ -136,7 +136,7 @@ function renderRecommendedTab(){
     const title = (type === TYPE_MOVIE ? r.title : r.name) || (type === TYPE_MOVIE ? r.original_title : r.original_name) || "(bez tytułu)";
     const year = String((type === TYPE_MOVIE ? r.release_date : r.first_air_date) || "").slice(0, 4);
     const rating = r.vote_average ? formatRating(Math.round(r.vote_average * 10) / 10) : "";
-    const off = typeof platAvailability === "function" && Array.isArray(r.providers) && platAvailability(r.providers) === "off";
+    const off = typeof platAvailability === "function" && platAvailability(Array.isArray(r.providers) ? r.providers : []) === "off";
     return `<div class="hm-card hm-mini lc-card rc-card ${type === TYPE_MOVIE ? "hm-mov" : "hm-ser"}${off ? " na-off" : ""}" data-idx="${i}">
       <div class="hm-in"><div class="hm-t">${escapeHtml(title)}</div><div class="hm-s rc-kind">${type === TYPE_MOVIE ? "Film" : "Serial"}</div>${year ? `<div class="hm-s">${escapeHtml(year)}</div>` : ""}</div>
       ${rating ? `<div class="lc-rate">${escapeHtml(rating)}</div>` : ""}</div>`;
