@@ -3,7 +3,6 @@
 // serie wyłącznie z Twoich tagów (nic nie pobiera z TMDb).
 // ============================================================
 
-function sgCap(t){ t = String(t||"").trim(); if (/^[a-z]{1,3}$/i.test(t)) return t.toUpperCase(); return t.split(/(\s+)/).map(w=>w.charAt(0).toUpperCase() + w.slice(1)).join(""); }
 function sgColName(t){ return String(t||"").replace(/\s*[-–:]?\s*kolekcja\s*[-–:]?\s*/i, " ").trim() || t; }
 function sgYear(d){ const m = String(d||"").match(/\d{4}/); return m ? m[0] : ""; }
 function sgItemDate(i){ return String(i.premiere_date || i.release_date || i.first_air_date || ""); }
@@ -38,13 +37,14 @@ function sgBuildGroups(){
 
   // tagi
   const byTag = new Map();
+  const tagName = new Map();   // nazwa dokładnie tak, jak wpisany tag
   for (const it of db.items) for (const t of it.tags || []) {
-    const k = String(t).trim().toLowerCase(); if (!k) continue;
-    if (!byTag.has(k)) byTag.set(k, []);
+    const raw = String(t).trim(), k = raw.toLowerCase(); if (!k) continue;
+    if (!byTag.has(k)) { byTag.set(k, []); tagName.set(k, raw); }
     byTag.get(k).push(it);
   }
   for (const [tag, items] of byTag) {
-    const g = makeGroup(sgCap(tag), "tag", items, []);
+    const g = makeGroup(tagName.get(tag), "tag", items, []);
     if (g.total >= 1) groups.push(g);
   }
   return groups;
