@@ -1,11 +1,10 @@
 // ============================================================
 // recommended.js — zakładka "Polecane" w Filmach i Serialach:
-// Do 50 tytułów z TMDb "Trending" w tym tygodniu (kolejność jak w TMDb).
+// Zakładka "Polecane" w Więcej: 25 filmów + 25 seriali z TMDb "Trending" (tydzień).
 // Pokazuje tylko tytuły, których nie ma nigdzie w bazie.
 // ============================================================
 const REC_CACHE_PREFIX = "tv_db_rectr_";
 const REC_MAX_AGE_DAYS = 1;
-const REC_SHOW = 50;
 const recBusy = {};
 
 function recNorm(t){ return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, ""); }
@@ -50,45 +49,54 @@ async function recFetchTop(type){
   }
   return out;
 }
-async function recRefresh(type, mode, manual){
-  const key = type + mode;
-  if (recBusy[key]) return;
-  if (!getStoredTmdbKey()) { renderRecommendedTable(type); return; }
-  recBusy[key] = true;
-  renderRecommendedTable(type);
+const REC_PER_TYPE = 25;
+let recTabBusy = false;
+async function recRefreshAll(manual){
+  if (recTabBusy || !getStoredTmdbKey()) { renderRecommendedTab(); return; }
+  recTabBusy = true;
+  renderRecommendedTab();
   try {
-    const list = await recFetchTop(type);
-    if (list.length || manual) recSave(type, mode, list);
+    await Promise.all([TYPE_MOVIE, TYPE_SERIES].map(async type=>{
+      const list = await recFetchTop(type);
+      if (list.length || manual) recSave(type, 0, list);
+    }));
   } catch(err) {
     if (manual) showAlert("Polecane", err.message || String(err));
   } finally {
-    recBusy[key] = false;
-    renderRecommendedTable(type);
+    recTabBusy = false;
+    renderRecommendedTab();
   }
 }
-
-function recVisible(type, mode){
-  const c = recLoad(type, mode);
+function recVisibleType(type){
+  const c = recLoad(type, 0);
   if (!c) return null;
   const own = recOwned(type);
-  return {date: c.date, list: c.list.filter(r=>!recIsOwned(type, r, own)).slice(0, REC_SHOW)};
+  return {date: c.date, list: c.list.filter(r=>!recIsOwned(type, r, own)).slice(0, REC_PER_TYPE)};
 }
 
-function renderRecommendedTable(type){
-  const pane = document.getElementById(`pane-${type}-${STATUS_RECOMMENDED}`);
-  if (!pane) return;
-  const wrap = pane.querySelector(".table-wrap");
-  const mode = 0;
-  const busy = recBusy[type + mode];
-  const data = recVisible(type, mode);
-  if (!busy && getStoredTmdbKey() && recStale(recLoad(type, mode)) && pane.classList.contains("active")) {
-    setTimeout(()=>recRefresh(type, mode, false), 0);
+// Zakładka "Polecane" (Więcej): 25 filmów i 25 seriali z TMDb Trending (tydzień)
+// w jednej liście, na przemian, w kolejności z TMDb
+function renderRecommendedTab(){
+  const root = document.getElementById("rec-content");
+  if (!root) return;
+  const hasKey = !!getStoredTmdbKey();
+  const mov = recVisibleType(TYPE_MOVIE), ser = recVisibleType(TYPE_SERIES);
+  const tab = document.getElementById("tab-recommended");
+  if (!recTabBusy && hasKey && tab && tab.classList.contains("active")
+      && (recStale(recLoad(TYPE_MOVIE, 0)) || recStale(recLoad(TYPE_SERIES, 0)))) {
+    setTimeout(()=>recRefreshAll(false), 0);
+  }
+  const rows = [];
+  const ml = mov ? mov.list : [], sl = ser ? ser.list : [];
+  for (let i = 0; i < Math.max(ml.length, sl.length); i++) {
+    if (ml[i]) rows.push({type: TYPE_MOVIE, r: ml[i]});
+    if (sl[i]) rows.push({type: TYPE_SERIES, r: sl[i]});
   }
   let body;
-  if (!getStoredTmdbKey()) body = `<div class="lc-empty">Dodaj klucz API TMDb w Ustawieniach, aby zobaczyć polecane tytuły.</div>`;
-  else if (!data && busy) body = `<div class="lc-empty">Pobieranie z TMDb…</div>`;
-  else if (!data || !data.list.length) body = `<div class="lc-empty">Brak tytułów.</div>`;
-  else body = data.list.map((r, i)=>{
+  if (!hasKey) body = `<div class="lc-empty">Dodaj klucz API TMDb w Ustawieniach, aby zobaczyć polecane tytuły.</div>`;
+  else if (!rows.length && recTabBusy) body = `<div class="lc-empty">Pobieranie z TMDb…</div>`;
+  else if (!rows.length) body = `<div class="lc-empty">Brak tytułów.</div>`;
+  else body = rows.map(({type, r}, i)=>{
     const title = (type === TYPE_MOVIE ? r.title : r.name) || (type === TYPE_MOVIE ? r.original_title : r.original_name) || "(bez tytułu)";
     const year = String((type === TYPE_MOVIE ? r.release_date : r.first_air_date) || "").slice(0, 4);
     const rating = r.vote_average ? formatRating(Math.round(r.vote_average * 10) / 10) : "";
@@ -96,15 +104,16 @@ function renderRecommendedTable(type){
       <div class="hm-in"><div class="hm-t">${escapeHtml(title)}</div>${year ? `<div class="hm-s">${escapeHtml(year)}</div>` : ""}</div>
       ${rating ? `<div class="lc-rate">${escapeHtml(rating)}</div>` : ""}</div>`;
   }).join("");
-  wrap.innerHTML = `<div class="lc-list rc-list">${body}</div>
-    <div class="mn-foot"><span>Trending w tym tygodniu${data && data.date ? " · " + escapeHtml(formatDateDMY(data.date)) : ""} · TMDb</span>${getStoredTmdbKey() ? `<button type="button" class="rc-refresh"${busy ? " disabled" : ""}>${busy ? "Odświeżanie…" : "Odśwież"}</button>` : ""}</div>`;
-  const rf = wrap.querySelector(".rc-refresh");
-  if (rf) rf.addEventListener("click", ()=>recRefresh(type, mode, true));
-  wrap.querySelectorAll(".hm-po img").forEach(img=>img.addEventListener("error", ()=>img.remove()));
-  wrap.querySelectorAll(".rc-card").forEach(card=>{
-    const r = data.list[Number(card.dataset.idx)];
+  const date = (mov && mov.date) || (ser && ser.date) || "";
+  root.innerHTML = `<div class="rc-legend"><span class="rc-lg hm-mov">Filmy</span><span class="rc-lg hm-ser">Seriale</span></div>
+    <div class="lc-list rc-list">${body}</div>
+    <div class="mn-foot"><span>Trending w tym tygodniu${date ? " · " + escapeHtml(formatDateDMY(date)) : ""} · TMDb</span>${hasKey ? `<button type="button" class="rc-refresh"${recTabBusy ? " disabled" : ""}>${recTabBusy ? "Odświeżanie…" : "Odśwież"}</button>` : ""}</div>`;
+  const rf = root.querySelector(".rc-refresh");
+  if (rf) rf.addEventListener("click", ()=>recRefreshAll(true));
+  root.querySelectorAll(".rc-card").forEach(card=>{
+    const {type, r} = rows[Number(card.dataset.idx)];
     card.addEventListener("click", ()=>{
-      wrap.querySelectorAll(".lc-card.selected").forEach(c=>c.classList.remove("selected"));
+      root.querySelectorAll(".lc-card.selected").forEach(c=>c.classList.remove("selected"));
       card.classList.add("selected");
     });
     addDoubleActivation(card, async ()=>{
@@ -114,6 +123,8 @@ function renderRecommendedTable(type){
     });
   });
 }
+// zgodność: stare wywołania z tabel Filmów/Seriali
+function renderRecommendedTable(){ renderRecommendedTab(); }
 
 // Okno informacji (podgląd z TMDb) z przyciskiem "Dodaj do bazy" – jak w Nowościach
 function recOpenPreview(type, r){

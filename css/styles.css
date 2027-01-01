@@ -1245,7 +1245,7 @@ button.share-row{width:100%;background:none;border:none;padding:0;margin:0;font:
 .pa-body .share-row .genre-bar-track{grid-area:b;height:7px;margin:0;}
 
 /* Flagi świata */
-#tab-flags,#tab-achievements,#tab-diary{flex-direction:column;}
+#tab-flags,#tab-achievements,#tab-diary,#tab-recommended{flex-direction:column;}
 .fl-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 24px;}
 .fl-sum{background:var(--bg-entry);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:10px;}
 .fl-big{font-size:30px;font-weight:800;line-height:1;}
@@ -1863,10 +1863,12 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 body.menu-mode.on-rec #button-bar-sort-row{display:none !important;}
 .rc-refresh{border:1px solid var(--border);background:none;color:var(--text-light);border-radius:8px;padding:4px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;}
 .rc-list{display:flex;flex-direction:column;gap:6px;padding-bottom:4px !important;}
-.rc-list .rc-card{border:1px solid var(--border) !important;box-shadow:none !important;padding:0 14px !important;min-height:52px;gap:10px;border-radius:12px;}
+.rc-list .rc-card{padding:0 14px !important;min-height:52px;gap:10px;border-radius:12px;}
 .rc-list .rc-card .hm-po-s{width:31px !important;height:45px !important;border-radius:6px;}
 .rc-list .rc-card .hm-t{font-size:14.5px;}
 .rc-list .rc-card .hm-s{font-size:12px;margin-top:1px;}
 .rc-ask{font-size:15px;margin-bottom:12px;}
 .rc-ask-btns{display:flex;gap:10px;}.rc-ask-btns .btn{flex:1;padding:12px 8px;}
 .rc-card.rc-loading{opacity:.55;}
+.rc-legend{display:flex;gap:14px;margin:2px 4px 8px;font-size:12px;font-weight:700;color:var(--text-muted);}
+.rc-lg{--hc:#3b8fd9;display:flex;align-items:center;gap:6px;}.rc-lg.hm-mov{--hc:#4cc06e;}.rc-lg::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--hc);}
