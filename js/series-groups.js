@@ -64,7 +64,7 @@ function renderSeriesGroupsTab(){
   const labels = [`Do obejrzenia (${todo.length})`, `Ukończone (${done.length})`, `Wszystkie (${all.length})`];
   const cards = list.map((g, i)=>{
     return `<button type="button" class="sg-card" data-i="${i}">
-      <div class="sg-top"><span class="sg-name">${escapeHtml(g.name)}</span><span class="sg-cnt">${g.seen} / ${g.total}</span></div>
+      <div class="sg-top"><span class="sg-name">${escapeHtml(g.name)}</span></div>
 </button>`;
   }).join("") || `<div class="lc-empty">${sgFilter === 1 ? "Żadna seria nie jest jeszcze ukończona." : "Brak serii. Dodaj tag do tytułów, a pojawią się tutaj."}</div>`;
   root.innerHTML = `<div class="st-seg sg-seg">${labels.map((l, i)=>`<button type="button" data-f="${i}" class="${i === sgFilter ? "on" : ""}">${l}</button>`).join("")}</div>
@@ -82,9 +82,9 @@ function sgStatusHtml(r){
 }
 
 function sgOpenGroup(g){
-  const ov = openOverlay(`<div class="modal-header sg-mh"><span>${escapeHtml(g.name)}</span><small>${g.seen} / ${g.total}</small></div>
+  const ov = openOverlay(`<div class="modal-header sg-mh"><span>${escapeHtml(g.name)}</span></div>
     <div class="modal-body sg-body">${g.rows.map((r, i)=>`<button type="button" class="dz-row sg-row${r.item ? "" : " sg-missing"}" data-i="${i}">
-      <span class="t"><b>${escapeHtml(r.title)}</b><small>${r.type === TYPE_MOVIE ? "Film" : "Serial"}${sgYear(r.date) ? " · " + sgYear(r.date) : ""}</small></span>${sgStatusHtml(r)}</button>`).join("")}</div>
+      <span class="t"><b>${escapeHtml(r.title)}</b>${sgYear(r.date) ? `<small>${sgYear(r.date)}</small>` : ""}</span><em class="sg-st">${r.type === TYPE_MOVIE ? "Film" : "Serial"}</em></button>`).join("")}</div>
     <div class="modal-footer"><button class="btn" id="sg-close">Zamknij</button></div>`);
   const close = ()=>closeOverlay(ov);
   ov.querySelector("#sg-close").addEventListener("click", close);
