@@ -84,14 +84,15 @@
           onClick: ()=>Books.goBooks(st)});
       }
     }
-    section("Więcej");
-    item({label:"Notatki", active: activeMain==="notes", onClick:()=>switchMainTab("notes")});
+    section("Analiza");
     item({label:"Statystyki", icon:ICONS.stats, active: activeMain==="stats", onClick:()=>switchMainTab("stats")});
     item({label:"Podsumowanie", icon:"icons/podsumowanie.svg", active: activeMain==="summary", onClick:()=>switchMainTab("summary")});
+    item({label:"Dziennik", icon:"icons/dziennik.svg", active: activeMain==="diary", onClick:()=>switchMainTab("diary")});
+    section("Więcej");
+    item({label:"Notatki", active: activeMain==="notes", onClick:()=>switchMainTab("notes")});
     item({label:"Flagi świata", icon:"icons/flagi.svg", active: activeMain==="flags", onClick:()=>switchMainTab("flags")});
     item({label:"Serie", icon:"icons/serie.svg", active: activeMain==="seriesgroups", onClick:()=>{ if (typeof sgOpenKey !== "undefined") sgOpenKey = null; switchMainTab("seriesgroups"); }});
     item({label:"Polecane", icon:"icons/polecane.svg", active: activeMain==="recommended", onClick:()=>switchMainTab("recommended")});
-    item({label:"Dziennik", icon:"icons/dziennik.svg", active: activeMain==="diary", onClick:()=>switchMainTab("diary")});
     item({label:"Osiągnięcia", icon:"icons/osiagniecia.svg", active: activeMain==="achievements", onClick:()=>switchMainTab("achievements")});
     item({label:"Ustawienia", icon:ICONS.settings, active: activeMain==="settings", onClick:()=>switchMainTab("settings")});
     section("Baza danych");
