@@ -19,12 +19,13 @@ const PLATFORMS = [
 
 function myPlatforms(){ return Array.isArray(db.settings && db.settings.my_platforms) ? db.settings.my_platforms : []; }
 
-// "ok" – jest na którejś z Twoich platform, "off" – jest tylko na innych, null – brak danych / nic nie zaznaczono
+// "ok" – jest na którejś z Twoich platform; "off" – w każdym innym przypadku
+// (tylko na innych platformach albo brak informacji); null – nie zaznaczono żadnej platformy
 function platAvailability(providerNames){
   const mine = myPlatforms();
   if (!mine.length) return null;
   const names = (providerNames || []).filter(Boolean);
-  if (!names.length) return null;
+  if (!names.length) return "off";
   const mineDefs = PLATFORMS.filter(p=>mine.includes(p.k));
   return names.some(n=>mineDefs.some(p=>p.re.test(n))) ? "ok" : "off";
 }
