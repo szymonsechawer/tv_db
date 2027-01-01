@@ -1,7 +1,6 @@
 // ============================================================
 // series-groups.js — zakładka "Serie" (Więcej):
-// serie z Twoich tagów + kolekcje filmów z TMDb.
-// Każda seria pokazuje całość: obejrzane, planowane i te, których nie masz.
+// serie wyłącznie z Twoich tagów (nic nie pobiera z TMDb).
 // ============================================================
 let sgFilter = 0;   // 0 = Do obejrzenia, 1 = Ukończone, 2 = Wszystkie
 
@@ -14,8 +13,6 @@ function sgIsSeen(i){ return i.status === STATUS_WATCHED; }
 // Buduje wszystkie serie
 function sgBuildGroups(){
   const groups = [];
-  const usedCols = new Set();          // kolekcje już wchłonięte przez tag
-  const colParts = (i)=>Array.isArray(i.collection) && i.collection.length >= 2 ? i.collection : null;
 
   const makeGroup = (name, kind, items, extraParts)=>{
     const rows = [], seenIds = new Set(), seenTmdb = new Set();
@@ -40,7 +37,7 @@ function sgBuildGroups(){
     return {name, kind, rows, seen, missing, planned, total: rows.length};
   };
 
-  // 1) tagi
+  // tagi
   const byTag = new Map();
   for (const it of db.items) for (const t of it.tags || []) {
     const k = String(t).trim().toLowerCase(); if (!k) continue;
@@ -48,26 +45,8 @@ function sgBuildGroups(){
     byTag.get(k).push(it);
   }
   for (const [tag, items] of byTag) {
-    const extra = [];
-    for (const it of items) {
-      const parts = it.type === TYPE_MOVIE ? colParts(it) : null;
-      if (parts) { extra.push(...parts); if (it.collection_title) usedCols.add(it.collection_title); }
-    }
-    const g = makeGroup(sgCap(tag), "tag", items, extra);
-    if (g.total >= 2) groups.push(g);
-  }
-  // 2) kolekcje filmów, których nie obejmuje żaden tag
-  const cols = new Map();
-  for (const it of db.items) {
-    if (it.type !== TYPE_MOVIE || !colParts(it)) continue;
-    const key = it.collection_title || ("col:" + it.collection.map(p=>p.id).sort().join(","));
-    if (usedCols.has(key)) continue;
-    if (!cols.has(key)) cols.set(key, {parts: it.collection, items: []});
-    cols.get(key).items.push(it);
-  }
-  for (const [key, c] of cols) {
-    const g = makeGroup(sgColName(key.startsWith("col:") ? c.items[0].title : key), "col", c.items, c.parts);
-    if (g.total >= 2) groups.push(g);
+    const g = makeGroup(sgCap(tag), "tag", items, []);
+    if (g.total >= 1) groups.push(g);
   }
   return groups;
 }
@@ -87,7 +66,7 @@ function renderSeriesGroupsTab(){
     return `<button type="button" class="sg-card" data-i="${i}">
       <div class="sg-top"><span class="sg-name">${escapeHtml(g.name)}</span><span class="sg-cnt">${g.seen} / ${g.total}</span></div>
 </button>`;
-  }).join("") || `<div class="lc-empty">${sgFilter === 1 ? "Żadna seria nie jest jeszcze ukończona." : "Brak serii. Dodaj tagi do tytułów albo dodaj filmy z kolekcji."}</div>`;
+  }).join("") || `<div class="lc-empty">${sgFilter === 1 ? "Żadna seria nie jest jeszcze ukończona." : "Brak serii. Dodaj tag do tytułów, a pojawią się tutaj."}</div>`;
   root.innerHTML = `<div class="st-seg sg-seg">${labels.map((l, i)=>`<button type="button" data-f="${i}" class="${i === sgFilter ? "on" : ""}">${l}</button>`).join("")}</div>
     <div class="sg-list">${cards}</div>`;
   root.querySelectorAll(".sg-seg button").forEach(b=>b.addEventListener("click", ()=>{ sgFilter = Number(b.dataset.f); renderSeriesGroupsTab(); }));
