@@ -35,6 +35,7 @@
     if (activeMain===TYPE_SERIES && activeStatus[TYPE_SERIES]===STATUS_UPCOMING && upcomingMode==="episodes") return "Seriale · Nadchodzące";
     if (activeMain==="books" && typeof Books !== "undefined") return Books.title();
     if (activeMain===TYPE_MOVIE || activeMain===TYPE_SERIES) return `${TYPE_LABELS[activeMain]} · ${STATUS_LABELS[activeStatus[activeMain]]}`;
+    if (activeMain==="seriesgroups" && typeof sgOpenKey !== "undefined" && sgOpenKey) return "Serie · " + (sgOpenName || "");
     return ({home:"Start", notes:"Notatki", stats:"Statystyki", summary:"Podsumowanie", flags:"Flagi świata", achievements:"Osiągnięcia", diary:"Dziennik", recommended:"Polecane", seriesgroups:"Serie", settings:"Ustawienia"})[activeMain] || "";
   }
   function section(label){
@@ -88,7 +89,7 @@
     item({label:"Statystyki", icon:ICONS.stats, active: activeMain==="stats", onClick:()=>switchMainTab("stats")});
     item({label:"Podsumowanie", icon:"icons/podsumowanie.svg", active: activeMain==="summary", onClick:()=>switchMainTab("summary")});
     item({label:"Flagi świata", icon:"icons/flagi.svg", active: activeMain==="flags", onClick:()=>switchMainTab("flags")});
-    item({label:"Serie", icon:"icons/serie.svg", active: activeMain==="seriesgroups", onClick:()=>switchMainTab("seriesgroups")});
+    item({label:"Serie", icon:"icons/serie.svg", active: activeMain==="seriesgroups", onClick:()=>{ if (typeof sgOpenKey !== "undefined") sgOpenKey = null; switchMainTab("seriesgroups"); }});
     item({label:"Polecane", icon:"icons/polecane.svg", active: activeMain==="recommended", onClick:()=>switchMainTab("recommended")});
     item({label:"Dziennik", icon:"icons/dziennik.svg", active: activeMain==="diary", onClick:()=>switchMainTab("diary")});
     item({label:"Osiągnięcia", icon:"icons/osiagniecia.svg", active: activeMain==="achievements", onClick:()=>switchMainTab("achievements")});
