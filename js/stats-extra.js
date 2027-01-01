@@ -4,6 +4,7 @@
 // Seriale/Filmy: dekady, odcinki/rekordy, oceny, sezony, porzucone, długość filmów
 // ============================================================
 
+const SX_MONTHS_INS = ["styczniem","lutym","marcem","kwietniem","majem","czerwcem","lipcem","sierpniem","wrześniem","październikiem","listopadem","grudniem"];
 const SX_MONTHS = ["styczeń","luty","marzec","kwiecień","maj","czerwiec","lipiec","sierpień","wrzesień","październik","listopad","grudzień"];
 const SX_MONTHS_GEN = ["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"];
 const SX_WD = ["Pn","Wt","Śr","Cz","Pt","So","Nd"];
@@ -144,9 +145,8 @@ function sxMonthCard(entries){
   const now = new Date();
   const curStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
   const prevStart = new Date(now.getFullYear(), now.getMonth()-1, 1).getTime();
-  // ten sam okres poprzedniego miesiąca (1..dzisiejszy dzień), żeby porównanie było uczciwe
-  const prevDays = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
-  const prevEnd = new Date(now.getFullYear(), now.getMonth()-1, Math.min(now.getDate(), prevDays), 23, 59, 59, 999).getTime();
+  // porównanie z CAŁYM poprzednim miesiącem
+  const prevEnd = curStart - 1;
   const sum = (from, to)=>{
     const r = {eps:0, min:0, mov:0, started:new Set()};
     for (const e of entries) {
@@ -172,7 +172,7 @@ function sxMonthCard(entries){
   const tile = (label, val, d)=>`<div class="sx-mini sx-mm"><small>${label}</small><b>${val}</b>${d}</div>`;
   return sxCard(`${mName.charAt(0).toUpperCase() + mName.slice(1)} a ${SX_MONTHS[(now.getMonth()+11)%12]}`,
     `<div class="sx-two">${tile("Odcinki", sxNum(a.eps), diff(a.eps, b.eps, sxNum))}${tile("Czas", h(a.min), diff(a.min/60, b.min/60, v=>`${Math.round(v)} h`))}${tile("Filmy", sxNum(a.mov), diff(a.mov, b.mov, sxNum))}${tile("Nowe seriale", sxNum(ns), diff(ns, nsPrev, sxNum))}</div>` +
-    `<div class="sx-foot">Porównanie z 1–${Math.min(now.getDate(), prevDays)} ${SX_MONTHS_GEN[(now.getMonth()+11)%12]}</div>`);
+    `<div class="sx-foot">Porównanie z całym ${SX_MONTHS_INS[(now.getMonth()+11)%12]} ${new Date(prevStart).getFullYear()}</div>`);
 }
 
 // ---- Rok: "RRRR w skrócie" (góra Ogólnych) i "RRRR a RRRR-1" (pod miesiącem) ----
@@ -253,9 +253,9 @@ function buildYearSummariesHtml(){
 function sxYearCompareCard(entries){
   const now = new Date(), y = now.getFullYear();
   const from = new Date(y,0,1).getTime(), to = now.getTime();
-  // ten sam okres poprzedniego roku (1 stycznia – dzisiejsza data)
+  // porównanie z CAŁYM poprzednim rokiem
   const pFrom = new Date(y-1,0,1).getTime();
-  const pTo = new Date(y-1, now.getMonth(), now.getDate(), 23,59,59,999).getTime();
+  const pTo = from - 1;
   const a = sxYearSum(entries, from, to), b = sxYearSum(entries, pFrom, pTo);
   const firsts = sxFirstEpisodeTs(entries);
   const ns = firsts.filter(t=>t>=from && t<=to).length, nsPrev = firsts.filter(t=>t>=pFrom && t<=pTo).length;
@@ -268,10 +268,9 @@ function sxYearCompareCard(entries){
   };
   const tile = (label, val, d)=>`<div class="sx-mini sx-mm"><small>${label}</small><b>${val}</b>${d}</div>`;
   const h = (m)=>`${sxNum(Math.round(m/60))} h`;
-  const full = now.getMonth()===11 && now.getDate()===31;
   return sxCard(`${y} a ${y-1}`,
     `<div class="sx-two">${tile("Odcinki", sxNum(a.eps), diff(a.eps, b.eps, sxNum))}${tile("Czas", h(a.min), diff(a.min/60, b.min/60, v=>`${sxNum(Math.round(v))} h`))}${tile("Filmy", sxNum(a.mov), diff(a.mov, b.mov, sxNum))}${tile("Nowe seriale", sxNum(ns), diff(ns, nsPrev, sxNum))}${bk ? tile("Książki", sxNum(bk.count), diff(bk.count, bkPrev.count, sxNum)) + tile("Strony", sxNum(bk.pages), diff(bk.pages, bkPrev.pages, sxNum)) : ""}</div>` +
-    `<div class="sx-foot">${full ? `Cały rok ${y} w porównaniu z całym ${y-1}` : `Porównanie z 1 stycznia – ${now.getDate()} ${SX_MONTHS_GEN[now.getMonth()]} ${y-1}`}</div>`);
+    `<div class="sx-foot">Porównanie z całym rokiem ${y-1}</div>`);
 }
 
 function sxRecordsCard(entries){
