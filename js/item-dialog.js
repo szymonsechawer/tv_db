@@ -485,7 +485,7 @@ function openViewDialog(idOrItem, opts){
         } catch(err) { /* brak zwiastuna - kontynuuj */ }
         try {
           const wp = await tmdbFetchWatchProviders(cur.type, tid);
-          if (wp) { cur.watch_providers = wp; changed = true; }
+          if (wp) { cur.watch_providers = wp; changed = true; if (typeof platRemarkAll === "function") setTimeout(platRemarkAll, 0); }
         } catch(err) { /* brak informacji, gdzie obejrzeć - kontynuuj */ }
         if (changed) {
           saveToLocalStorage();
@@ -902,6 +902,7 @@ function openViewDialog(idOrItem, opts){
         try {
           const wp = await tmdbFetchWatchProviders(cur.type, tid);
           cur.watch_providers = wp || null;
+          if (typeof platRemarkAll === "function") setTimeout(platRemarkAll, 0);
           parts.push("gdzie obejrzeć");
         } catch(err) { /* brak informacji, gdzie obejrzeć, nie blokuje reszty */ }
         if (type === TYPE_MOVIE) {
