@@ -497,26 +497,27 @@ function sxHabitsDetail(entries){
   const total = entries.reduce((a,e)=>a + (e.min||0), 0) || 1;
   // pora dnia
   const parts = [
-    {ic:"morning", l:"Rano", r:"6–12", m:0},
-    {ic:"day", l:"Po południu", r:"12–18", m:0},
-    {ic:"evening", l:"Wieczorem", r:"18–23", m:0},
-    {ic:"night", l:"W nocy", r:"23–6", m:0},
+    {ic:"morning", l:"Rano", r:"6–12", m:0, mv:0},
+    {ic:"day", l:"Po południu", r:"12–18", m:0, mv:0},
+    {ic:"evening", l:"Wieczorem", r:"18–23", m:0, mv:0},
+    {ic:"night", l:"W nocy", r:"23–6", m:0, mv:0},
   ];
-  const wdM = new Array(7).fill(0);
+  const wdM = new Array(7).fill(0), wdMv = new Array(7).fill(0);
   let first = Infinity;
   for (const e of entries) {
     const d = new Date(e.ts), h = d.getHours();
     const k = h >= 6 && h < 12 ? 0 : h >= 12 && h < 18 ? 1 : h >= 18 && h < 23 ? 2 : 3;
-    parts[k].m += e.min||0;
-    wdM[(d.getDay()+6)%7] += e.min||0;
+    const mv = e.kind === "mov" ? (e.min||0) : 0;
+    parts[k].m += e.min||0; parts[k].mv += mv;
+    wdM[(d.getDay()+6)%7] += e.min||0; wdMv[(d.getDay()+6)%7] += mv;
     if (e.ts < first) first = e.ts;
   }
   const pMax = Math.max(...parts.map(p=>p.m)) || 1;
-  const partRows = parts.map(p=>`<div class="hb-row">${sxIc(p.ic)}<span class="hb-l">${p.l}<small>${p.r}</small></span><span class="hb-bar"><i style="width:${p.m/pMax*100}%"></i></span><span class="hb-v">${fmtH(p.m)}<small>${Math.round(p.m/total*100)}%</small></span></div>`).join("");
+  const partRows = parts.map(p=>`<div class="hb-row">${sxIc(p.ic)}<span class="hb-l">${p.l}<small>${p.r}</small></span><span class="hb-bar"><i class="s" style="width:${(p.m-p.mv)/pMax*100}%"></i><i class="f" style="width:${p.mv/pMax*100}%"></i></span><span class="hb-v">${fmtH(p.m)}<small>${Math.round(p.m/total*100)}%</small></span></div>`).join("");
   // dni tygodnia
   const WD = ["Pn","Wt","Śr","Cz","Pt","So","Nd"];
   const wMax = Math.max(...wdM) || 1;
-  const cols = wdM.map((m,i)=>`<div class="hb-col"><small>${fmtH(m)}</small><span class="hb-vbar"><i style="height:${Math.max(3, m/wMax*100)}%"></i></span><b>${WD[i]}</b></div>`).join("");
+  const cols = wdM.map((m,i)=>`<div class="hb-col"><small>${fmtH(m)}</small><span class="hb-vbar"><i class="f" style="height:${wdMv[i]/wMax*100}%"></i><i class="s" style="height:${Math.max(m ? 0 : 3, (m-wdMv[i])/wMax*100)}%"></i></span><b>${WD[i]}</b></div>`).join("");
   // dni robocze a weekend: średnio na dzień od pierwszego wpisu
   const start = new Date(first); start.setHours(0,0,0,0);
   const today = new Date(); today.setHours(0,0,0,0);
