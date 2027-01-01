@@ -4,15 +4,15 @@
 // jest lekko wyszarzony.
 // ============================================================
 const PLATFORMS = [
-  {k:"apple",       l:"Apple TV",      re:/apple tv(?! store)/i},
-  {k:"canal",       l:"Canal+",        re:/^canal\+|canal\+ (online|seriale|filmy)/i},
+  {k:"apple",       l:"Apple TV",      re:/apple tv|itunes/i},
+  {k:"canal",       l:"Canal+",        re:/canal\+/i},
   {k:"cda",         l:"CDA Premium",   re:/cda/i},
   {k:"crunchyroll", l:"Crunchyroll",   re:/crunchyroll/i},
   {k:"disney",      l:"Disney+",       re:/disney/i},
   {k:"hbo",         l:"HBO Max",       re:/hbo|^max$/i},
   {k:"netflix",     l:"Netflix",       re:/netflix/i},
   {k:"player",      l:"Player",        re:/^player$/i},
-  {k:"prime",       l:"Prime Video",   re:/^amazon prime video$|^prime video$/i},
+  {k:"prime",       l:"Prime Video",   re:/^amazon prime video$|^prime video$|^amazon video$/i},
   {k:"skyshowtime", l:"SkyShowtime",   re:/sky ?showtime/i},
   {k:"tvpvod",      l:"TVP VOD",       re:/tvp/i},
 ];
@@ -29,9 +29,10 @@ function platAvailability(providerNames){
   const mineDefs = PLATFORMS.filter(p=>mine.includes(p.k));
   return names.some(n=>mineDefs.some(p=>p.re.test(n))) ? "ok" : "off";
 }
+// abonament, wypożyczenie i zakup – każda forma liczy się jako dostępność na danej platformie
 function itemPlatAvailability(item){
   const wp = item && item.watch_providers;
-  return platAvailability(wp ? (wp.flatrate || []) : []);
+  return platAvailability(wp ? [...(wp.flatrate || []), ...(wp.rent || []), ...(wp.buy || []), ...(wp.ads || []), ...(wp.free || [])] : []);
 }
 
 // Planowane: oznacz rekordy po każdym odświeżeniu tabeli
