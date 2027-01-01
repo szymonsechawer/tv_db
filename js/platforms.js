@@ -4,18 +4,17 @@
 // jest lekko wyszarzony.
 // ============================================================
 const PLATFORMS = [
-  {k:"netflix",     l:"Netflix",       re:/netflix/i},
-  {k:"disney",      l:"Disney+",       re:/disney/i},
-  {k:"canal",       l:"Canal+",        re:/^canal\+|canal\+ (online|seriale|filmy)/i},
-  {k:"tvpvod",      l:"TVP VOD",       re:/tvp/i},
-  {k:"prime",       l:"Prime Video",   re:/^amazon prime video$|^prime video$/i},
   {k:"apple",       l:"Apple TV",      re:/apple tv(?! store)/i},
-  {k:"player",      l:"Player",        re:/^player$/i},
+  {k:"canal",       l:"Canal+",        re:/^canal\+|canal\+ (online|seriale|filmy)/i},
   {k:"cda",         l:"CDA Premium",   re:/cda/i},
   {k:"crunchyroll", l:"Crunchyroll",   re:/crunchyroll/i},
+  {k:"disney",      l:"Disney+",       re:/disney/i},
   {k:"hbo",         l:"HBO Max",       re:/hbo|^max$/i},
+  {k:"netflix",     l:"Netflix",       re:/netflix/i},
+  {k:"player",      l:"Player",        re:/^player$/i},
+  {k:"prime",       l:"Prime Video",   re:/^amazon prime video$|^prime video$/i},
   {k:"skyshowtime", l:"SkyShowtime",   re:/sky ?showtime/i},
-  {k:"polsat",      l:"Polsat Box Go", re:/polsat/i},
+  {k:"tvpvod",      l:"TVP VOD",       re:/tvp/i},
 ];
 
 function myPlatforms(){ return Array.isArray(db.settings && db.settings.my_platforms) ? db.settings.my_platforms : []; }
