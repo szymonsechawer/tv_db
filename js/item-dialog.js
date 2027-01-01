@@ -143,6 +143,37 @@ function findItemByTmdbId(type, tmdbId){
 // Otwiera okno dodawania nowej pozycji, wstępnie wypełnione danymi z
 // wyniku wyszukiwania/rekomendacji TMDb (poster, opis, obsada itd. zostaną
 // pobrane automatycznie tak samo jak przy wybraniu podpowiedzi w polu tytułu).
+// Podgląd serialu z TMDb (jeszcze nie w bazie): dociąga sezony i odcinki,
+// żeby okno informacji pokazało liczbę sezonów/odcinków i stronę "Sezony i odcinki".
+const tmdbPreviewCache = new Map();
+async function tmdbFillPreviewSeasons(previewItem){
+  if (!previewItem || previewItem.type !== TYPE_SERIES || !previewItem.tmdb_id) return previewItem;
+  const tid = previewItem.tmdb_id;
+  try {
+    let seasons = tmdbPreviewCache.get(tid);
+    if (!seasons) {
+      const det = await tmdbFetch(`/tv/${tid}`, {});
+      if (!det) return previewItem;
+      const typical = tvTypicalRuntime(det);
+      const list = (det.seasons || []).filter(s=>s.season_number > 0 && (s.episode_count || 0) > 0)
+        .sort((a,b)=>a.season_number - b.season_number);
+      const fetchEps = list.length <= 15;
+      seasons = await Promise.all(list.map(async s=>{
+        let eps = [];
+        if (fetchEps) { try { eps = await tmdbSeasonEpisodes(tid, s.season_number); } catch(e){ eps = []; } }
+        const episodes = eps.length
+          ? eps.map(ep=>({number: ep.episode_number, title: ep.name || "", duration: ep.runtime || typical || 0, air_date: ep.air_date || "", watched: false}))
+          : Array.from({length: s.episode_count}, (_, k)=>({number: k + 1, title: "", duration: typical || 0, air_date: "", watched: false}));
+        return {number: s.season_number, air_date: s.air_date || eps.season_air_date || "", episodes};
+      }));
+      if (!previewItem.description && det.overview) previewItem.description = det.overview;
+      tmdbPreviewCache.set(tid, seasons);
+    }
+    previewItem.seasons = JSON.parse(JSON.stringify(seasons));
+  } catch(err) { /* bez sezonów – okno i tak się otworzy */ }
+  return previewItem;
+}
+
 async function addItemFromTmdb(type, hit, preset){
   const result = await openItemDialog({item:null, itemType:type, prefillTmdb:hit, preset});
   if (result) {
@@ -205,6 +236,7 @@ function buildTmdbRecordRow(type, r){
       rating: 0,
       seasons: [],
     };
+    await tmdbFillPreviewSeasons(previewItem);
     await openViewDialog(previewItem, {preview:true, tmdbHit:r, tmdbType:type});
   });
   return tr;
