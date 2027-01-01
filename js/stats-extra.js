@@ -168,10 +168,11 @@ function sxMonthCard(entries){
     return `<span class="sx-d ${d > 0 ? "up" : "down"}">${d > 0 ? "▲ +" : "▼ −"}${fmt(Math.abs(d))}</span>`;
   };
   const h = (m)=>`${Math.round(m/60)} h`;
+  const bk = sxBooksYear(curStart, now.getTime()), bkPrev = bk ? sxBooksYear(prevStart, prevEnd) : null;
   const mName = SX_MONTHS[now.getMonth()];
   const tile = (label, val, d)=>`<div class="sx-mini sx-mm"><small>${label}</small><b>${val}</b>${d}</div>`;
   return sxCard(`${mName.charAt(0).toUpperCase() + mName.slice(1)} a ${SX_MONTHS[(now.getMonth()+11)%12]}`,
-    `<div class="sx-two">${tile("Odcinki", sxNum(a.eps), diff(a.eps, b.eps, sxNum))}${tile("Czas", h(a.min), diff(a.min/60, b.min/60, v=>`${Math.round(v)} h`))}${tile("Filmy", sxNum(a.mov), diff(a.mov, b.mov, sxNum))}${tile("Nowe seriale", sxNum(ns), diff(ns, nsPrev, sxNum))}</div>` +
+    `<div class="sx-two">${tile("Odcinki", sxNum(a.eps), diff(a.eps, b.eps, sxNum))}${tile("Czas", h(a.min), diff(a.min/60, b.min/60, v=>`${Math.round(v)} h`))}${tile("Filmy", sxNum(a.mov), diff(a.mov, b.mov, sxNum))}${tile("Nowe seriale", sxNum(ns), diff(ns, nsPrev, sxNum))}${bk ? tile("Książki", sxNum(bk.count), diff(bk.count, bkPrev.count, sxNum)) + tile("Strony", sxNum(bk.pages), diff(bk.pages, bkPrev.pages, sxNum)) : ""}</div>` +
     `<div class="sx-foot">Porównanie z całym ${SX_MONTHS_INS[(now.getMonth()+11)%12]} ${new Date(prevStart).getFullYear()}</div>`);
 }
 
