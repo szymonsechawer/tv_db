@@ -4,7 +4,7 @@
 // jest lekko wyszarzony.
 // ============================================================
 const PLATFORMS = [
-  {k:"apple",       l:"Apple TV",      re:/apple tv|itunes/i},
+  {k:"apple",       l:"Apple TV",      re:/apple tv(?! store)/i},
   {k:"canal",       l:"Canal+",        re:/canal\+/i},
   {k:"cda",         l:"CDA Premium",   re:/\bcda\b/i},
   {k:"crunchyroll", l:"Crunchyroll",   re:/crunchyroll/i},
@@ -12,7 +12,7 @@ const PLATFORMS = [
   {k:"hbo",         l:"HBO Max",       re:/\bhbo\b|^max$/i},
   {k:"netflix",     l:"Netflix",       re:/netflix/i},
   {k:"player",      l:"Player",        re:/^player$/i},
-  {k:"prime",       l:"Prime Video",   re:/^amazon prime video$|^prime video$|^amazon video$/i},
+  {k:"prime",       l:"Prime Video",   re:/^amazon prime video$|^prime video$/i},
   {k:"skyshowtime", l:"SkyShowtime",   re:/sky ?showtime/i},
   {k:"tvpvod",      l:"TVP VOD",       re:/\btvp\b/i},
 ];
@@ -29,13 +29,14 @@ function platAvailability(providerNames){
   const mineDefs = PLATFORMS.filter(p=>mine.includes(p.k));
   return names.some(n=>mineDefs.some(p=>p.re.test(n))) ? "ok" : "off";
 }
-// abonament, wypożyczenie i zakup – każda forma liczy się jako dostępność na danej platformie.
-// Dla seriali dodatkowo stacja/platforma produkująca (np. HBO, Netflix) – działa też
-// dla seriali jeszcze bez informacji o streamingu (np. przed premierą).
+// Liczy się tylko dostęp w abonamencie (albo za darmo). Tytuł, który można jedynie
+// kupić lub wypożyczyć, traktujemy jak niedostępny. Dla seriali bez żadnej informacji
+// o streamingu (np. przed premierą) – stacja/platforma produkująca (np. HBO).
 function itemPlatNames(item){
   const wp = item && item.watch_providers;
-  const names = wp ? [...(wp.flatrate || []), ...(wp.rent || []), ...(wp.buy || []), ...(wp.ads || []), ...(wp.free || [])] : [];
-  if (item && item.type === TYPE_SERIES) names.push(...(item.networks || []), ...(item.production_companies || []));
+  const names = wp ? [...(wp.flatrate || []), ...(wp.ads || []), ...(wp.free || [])] : [];
+  const hasAny = wp && ((wp.flatrate||[]).length || (wp.rent||[]).length || (wp.buy||[]).length);
+  if (item && item.type === TYPE_SERIES && !hasAny) names.push(...(item.networks || []), ...(item.production_companies || []));
   return names.map(n=>typeof n === "string" ? n : (n && (n.provider_name || n.name)) || "").filter(Boolean);
 }
 function itemPlatAvailability(item){ return platAvailability(itemPlatNames(item)); }

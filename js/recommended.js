@@ -29,7 +29,7 @@ function recLoad(type, mode){
 function recSave(type, mode, list){
   const slim = list.slice(0, 80).map(r=>({id:r.id, title:r.title, name:r.name, original_title:r.original_title, original_name:r.original_name,
     poster_path:r.poster_path, release_date:r.release_date, first_air_date:r.first_air_date, vote_average:r.vote_average, vote_count:r.vote_count,
-    overview:r.overview, genre_ids:r.genre_ids, original_language:r.original_language, because:r.because, prov:r.prov}));
+    overview:r.overview, genre_ids:r.genre_ids, original_language:r.original_language, because:r.because, pv:r.pv}));
   try { localStorage.setItem(recCacheKey(type, mode), JSON.stringify({date: todayISODate(), list: slim})); } catch(e){}
 }
 function recStale(c){
@@ -78,7 +78,7 @@ function recVisibleType(type){
 
 // Platformy streamingowe (PL) dla tytułów z listy – do wyszarzania tych, których nie masz gdzie obejrzeć
 async function recFillProviders(type, list){
-  const todo = list.slice(0, 70).filter(r=>!Array.isArray(r.prov));
+  const todo = list.slice(0, 70).filter(r=>!Array.isArray(r.pv));
   const kind = type === TYPE_MOVIE ? "movie" : "tv";
   let i = 0;
   const worker = async ()=>{
@@ -87,8 +87,8 @@ async function recFillProviders(type, list){
       try {
         const d = await tmdbFetch(`/${kind}/${r.id}/watch/providers`, {});
         const pl = d && d.results && d.results.PL;
-        r.prov = pl ? [...new Set(["flatrate","rent","buy","ads","free"].flatMap(k=>(pl[k] || []).map(p=>p.provider_name)).filter(Boolean))] : [];
-      } catch(e){ r.prov = []; }
+        r.pv = pl ? [...new Set(["flatrate","ads","free"].flatMap(k=>(pl[k] || []).map(p=>p.provider_name)).filter(Boolean))] : [];
+      } catch(e){ r.pv = []; }
     }
   };
   await Promise.all([1,2,3,4,5,6].map(worker));
@@ -101,7 +101,7 @@ async function recEnsureProviders(){
     for (const type of [TYPE_MOVIE, TYPE_SERIES]) {
       const c = recLoad(type, 0);
       if (!c || !c.list) continue;
-      if (c.list.slice(0, 70).some(r=>!Array.isArray(r.prov))) {
+      if (c.list.slice(0, 70).some(r=>!Array.isArray(r.pv))) {
         await recFillProviders(type, c.list);
         try { localStorage.setItem(recCacheKey(type, 0), JSON.stringify(c)); } catch(e){}
       }
@@ -136,7 +136,7 @@ function renderRecommendedTab(){
     const title = (type === TYPE_MOVIE ? r.title : r.name) || (type === TYPE_MOVIE ? r.original_title : r.original_name) || "(bez tytułu)";
     const year = String((type === TYPE_MOVIE ? r.release_date : r.first_air_date) || "").slice(0, 4);
     const rating = r.vote_average ? formatRating(Math.round(r.vote_average * 10) / 10) : "";
-    const off = typeof platAvailability === "function" && platAvailability(Array.isArray(r.prov) ? r.prov : []) === "off";
+    const off = typeof platAvailability === "function" && platAvailability(Array.isArray(r.pv) ? r.pv : []) === "off";
     return `<div class="hm-card hm-mini lc-card rc-card ${type === TYPE_MOVIE ? "hm-mov" : "hm-ser"}${off ? " na-off" : ""}" data-idx="${i}">
       <div class="hm-in"><div class="hm-t">${escapeHtml(title)}</div>${year ? `<div class="hm-s">${escapeHtml(year)}</div>` : ""}</div>
       ${rating ? `<div class="lc-rate">${escapeHtml(rating)}</div>` : ""}</div>`;
