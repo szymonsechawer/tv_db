@@ -4,6 +4,7 @@
 // ============================================================
 
 function sgColName(t){ return String(t||"").replace(/\s*[-–:]?\s*kolekcja\s*[-–:]?\s*/i, " ").trim() || t; }
+let sgOpenKey = null, sgOpenName = "";   // otwarta seria (lista tytułów w zakładce)
 function sgYear(d){ const m = String(d||"").match(/\d{4}/); return m ? m[0] : ""; }
 // Data do sortowania: pełna data premiery, jeśli da się ją ustalić z tego, co już jest w bazie
 function sgItemDate(i){
@@ -62,6 +63,7 @@ function sgBuildGroups(){
   }
   for (const [tag, items] of byTag) {
     const g = makeGroup(tagName.get(tag), "tag", items, []);
+    g.key = tag;
     if (g.total >= 1) groups.push(g);
   }
   return groups;
@@ -70,39 +72,31 @@ function sgBuildGroups(){
 function renderSeriesGroupsTab(){
   const root = document.getElementById("sg-content");
   if (!root) return;
-  const all = sgBuildGroups();
-  const list = all.sort((a,b)=>a.name.localeCompare(b.name, "pl"));
-  const cards = list.map((g, i)=>`<button type="button" class="sg-card" data-i="${i}">
+  const all = sgBuildGroups().sort((a,b)=>a.name.localeCompare(b.name, "pl"));
+  const open = sgOpenKey ? all.find(g=>g.key === sgOpenKey) : null;
+  if (sgOpenKey && !open) sgOpenKey = null;
+  if (open) {
+    sgOpenName = open.name;
+    root.innerHTML = `<button type="button" class="sg-back">‹ Wszystkie serie</button><div class="lc-list sg-items"></div>`;
+    root.querySelector(".sg-back").addEventListener("click", ()=>{ sgOpenKey = null; renderSeriesGroupsTab(); });
+    const entries = open.rows.map(r=>({
+      title: r.item.title,
+      sub: sgYear(r.date), right: r.type === TYPE_MOVIE ? "Film" : "Serial", kind: r.type,
+      onOpen: ()=>openViewDialog(r.item.id),
+    }));
+    renderSimpleCards(root.querySelector(".sg-items"), entries, "Brak tytułów.");
+    root.querySelectorAll(".sg-items .hm-po").forEach(p=>p.remove());
+  } else {
+    const cards = all.map((g, i)=>`<button type="button" class="sg-card" data-i="${i}">
       <div class="sg-top"><span class="sg-name">${escapeHtml(g.name)}</span></div></button>`).join("")
-    || `<div class="lc-empty">Brak serii. Dodaj tag do tytułów, a pojawią się tutaj.</div>`;
-  root.innerHTML = `<div class="sg-list">${cards}</div>`;
-  root.querySelectorAll(".sg-card").forEach(c=>c.addEventListener("click", ()=>sgOpenGroup(list[Number(c.dataset.i)])));
+      || `<div class="lc-empty">Brak serii. Dodaj tag do tytułów, a pojawią się tutaj.</div>`;
+    root.innerHTML = `<div class="sg-list">${cards}</div>`;
+    root.querySelectorAll(".sg-card").forEach(c=>c.addEventListener("click", ()=>{
+      const g = all[Number(c.dataset.i)]; sgOpenKey = g.key; sgOpenName = g.name;
+      renderSeriesGroupsTab();
+      const sc = root.closest(".fl-scroll"); if (sc) sc.scrollTop = 0;
+    }));
+  }
+  if (typeof refreshMenuTitle === "function") refreshMenuTitle();
 }
 
-function sgStatusHtml(r){
-  if (!r.item) return `<em class="sg-st miss">Nie masz</em>`;
-  const s = r.item.status;
-  if (s === STATUS_WATCHED) return `<em class="sg-st seen">Zakończony</em>`;
-  if (s === STATUS_WATCHING) return `<em class="sg-st">Oglądasz</em>`;
-  return `<em class="sg-st">${escapeHtml(STATUS_LABELS[s] || "W bazie")}</em>`;
-}
-
-function sgOpenGroup(g){
-  const ov = openOverlay(`<div class="modal-header sg-mh"><span>${escapeHtml(g.name)}</span></div>
-    <div class="modal-body sg-body">${g.rows.map((r, i)=>`<button type="button" class="dz-row sg-row${r.item ? "" : " sg-missing"}" data-i="${i}">
-      <span class="t"><b>${escapeHtml(r.title)}</b>${sgYear(r.date) ? `<small>${sgYear(r.date)}</small>` : ""}</span><em class="sg-st">${r.type === TYPE_MOVIE ? "Film" : "Serial"}</em></button>`).join("")}</div>
-    <div class="modal-footer"><button class="btn" id="sg-close">Zamknij</button></div>`);
-  const close = ()=>closeOverlay(ov);
-  ov.querySelector("#sg-close").addEventListener("click", close);
-  ov.addEventListener("click", (e)=>{ if (e.target === ov) close(); });
-  ov.querySelectorAll(".sg-row").forEach(b=>b.addEventListener("click", async ()=>{
-    const r = g.rows[Number(b.dataset.i)];
-    if (r.item) { close(); setTimeout(()=>openViewDialog(r.item.id), 120); return; }
-    // brak w bazie: podgląd z TMDb z przyciskiem Dodaj
-    close();
-    const hit = {id: r.hit.id, title: r.hit.title, original_title: r.hit.original_title, release_date: r.hit.release_date, poster_path: r.hit.poster_path, overview: r.hit.overview || ""};
-    if (typeof recOpenPreview === "function") await recOpenPreview(TYPE_MOVIE, hit);
-    else await addItemFromTmdb(TYPE_MOVIE, hit);
-    renderSeriesGroupsTab();
-  }));
-}
