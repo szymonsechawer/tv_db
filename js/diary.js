@@ -101,7 +101,6 @@ function renderDiaryTab(){
     <div class="dz-card">
       <div class="dz-wd"><span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>So</span><span>Nd</span></div>
       <div class="dz-cal">${cells}</div>
-      <div class="dz-leg"><span><i class="e"></i>odcinki</span><span><i class="m"></i>filmy</span></div>
     </div>
     <div class="dz-card">
       <div class="dz-h">${DZ_MONTHS[dzMonth]} ${dzYear} w skrócie</div>
