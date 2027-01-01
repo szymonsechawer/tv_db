@@ -29,7 +29,7 @@ function recLoad(type, mode){
 function recSave(type, mode, list){
   const slim = list.slice(0, 80).map(r=>({id:r.id, title:r.title, name:r.name, original_title:r.original_title, original_name:r.original_name,
     poster_path:r.poster_path, release_date:r.release_date, first_air_date:r.first_air_date, vote_average:r.vote_average, vote_count:r.vote_count,
-    overview:r.overview, genre_ids:r.genre_ids, original_language:r.original_language, because:r.because}));
+    overview:r.overview, genre_ids:r.genre_ids, original_language:r.original_language, because:r.because, providers:r.providers}));
   try { localStorage.setItem(recCacheKey(type, mode), JSON.stringify({date: todayISODate(), list: slim})); } catch(e){}
 }
 function recStale(c){
@@ -59,6 +59,7 @@ async function recRefreshAll(manual){
   try {
     await Promise.all([TYPE_MOVIE, TYPE_SERIES].map(async type=>{
       const list = await recFetchTop(type);
+      await recFillProviders(type, list);
       if (list.length || manual) recSave(type, 0, list);
     }));
   } catch(err) {
@@ -75,6 +76,39 @@ function recVisibleType(type){
   return {date: c.date, list: c.list.filter(r=>!recIsOwned(type, r, own)).slice(0, REC_PER_TYPE)};
 }
 
+// Platformy streamingowe (PL) dla tytułów z listy – do wyszarzania tych, których nie masz gdzie obejrzeć
+async function recFillProviders(type, list){
+  const todo = list.slice(0, 70).filter(r=>!Array.isArray(r.providers));
+  const kind = type === TYPE_MOVIE ? "movie" : "tv";
+  let i = 0;
+  const worker = async ()=>{
+    while (i < todo.length) {
+      const r = todo[i++];
+      try {
+        const d = await tmdbFetch(`/${kind}/${r.id}/watch/providers`, {});
+        const pl = d && d.results && d.results.PL;
+        r.providers = ((pl && pl.flatrate) || []).map(p=>p.provider_name).filter(Boolean);
+      } catch(e){ r.providers = []; }
+    }
+  };
+  await Promise.all([1,2,3,4,5,6].map(worker));
+}
+let recProvBusy = false, recProvDone = false;
+async function recEnsureProviders(){
+  if (recProvBusy || recProvDone || !getStoredTmdbKey()) return;
+  recProvBusy = true;
+  try {
+    for (const type of [TYPE_MOVIE, TYPE_SERIES]) {
+      const c = recLoad(type, 0);
+      if (!c || !c.list) continue;
+      if (c.list.slice(0, 70).some(r=>!Array.isArray(r.providers))) {
+        await recFillProviders(type, c.list);
+        try { localStorage.setItem(recCacheKey(type, 0), JSON.stringify(c)); } catch(e){}
+      }
+    }
+  } finally { recProvBusy = false; recProvDone = true; renderRecommendedTab(); }
+}
+
 // Zakładka "Polecane" (Więcej): 25 filmów i 25 seriali z TMDb Trending (tydzień)
 // w jednej liście, na przemian, w kolejności z TMDb
 function renderRecommendedTab(){
@@ -87,6 +121,7 @@ function renderRecommendedTab(){
       && (recStale(recLoad(TYPE_MOVIE, 0)) || recStale(recLoad(TYPE_SERIES, 0)))) {
     setTimeout(()=>recRefreshAll(false), 0);
   }
+  if (typeof myPlatforms === "function" && myPlatforms().length && hasKey && tab && tab.classList.contains("active")) setTimeout(recEnsureProviders, 0);
   const rows = [];
   const ml = mov ? mov.list : [], sl = ser ? ser.list : [];
   // najpierw seriale, potem filmy – każda grupa w osobnej ramce
@@ -101,7 +136,8 @@ function renderRecommendedTab(){
     const title = (type === TYPE_MOVIE ? r.title : r.name) || (type === TYPE_MOVIE ? r.original_title : r.original_name) || "(bez tytułu)";
     const year = String((type === TYPE_MOVIE ? r.release_date : r.first_air_date) || "").slice(0, 4);
     const rating = r.vote_average ? formatRating(Math.round(r.vote_average * 10) / 10) : "";
-    return `<div class="hm-card hm-mini lc-card rc-card ${type === TYPE_MOVIE ? "hm-mov" : "hm-ser"}" data-idx="${i}">
+    const off = typeof platAvailability === "function" && Array.isArray(r.providers) && platAvailability(r.providers) === "off";
+    return `<div class="hm-card hm-mini lc-card rc-card ${type === TYPE_MOVIE ? "hm-mov" : "hm-ser"}${off ? " na-off" : ""}" data-idx="${i}">
       <div class="hm-in"><div class="hm-t">${escapeHtml(title)}</div><div class="hm-s rc-kind">${type === TYPE_MOVIE ? "Film" : "Serial"}</div>${year ? `<div class="hm-s">${escapeHtml(year)}</div>` : ""}</div>
       ${rating ? `<div class="lc-rate">${escapeHtml(rating)}</div>` : ""}</div>`;
   };

@@ -1933,3 +1933,10 @@ body.menu-mode.on-rec #button-bar-sort-row{display:none !important;}
 .sg-items .lc-card{min-height:46px;padding-top:6px !important;padding-bottom:6px !important;}
 .sg-backbar{position:sticky;top:-2px;z-index:5;background:var(--bg-dark);padding:2px 0 8px;margin-top:-2px;}
 .sg-backbar .sg-back{margin:0;}
+/* Moje platformy */
+.plat-chips{display:flex;flex-wrap:wrap;gap:7px;padding:4px 0 2px;}
+.plat-chip{padding:8px 12px;border-radius:999px;border:1px solid var(--border);background:var(--bg-medium);color:var(--text-muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+.plat-chip.on{background:rgba(59,143,217,.2);border-color:#3b8fd9;color:#9fc9f0;}
+.na-off{opacity:.42;}
+tr.na-off td{opacity:.42;}
+tr.na-off{opacity:1;}
