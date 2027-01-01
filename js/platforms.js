@@ -6,15 +6,15 @@
 const PLATFORMS = [
   {k:"apple",       l:"Apple TV",      re:/apple tv|itunes/i},
   {k:"canal",       l:"Canal+",        re:/canal\+/i},
-  {k:"cda",         l:"CDA Premium",   re:/cda/i},
+  {k:"cda",         l:"CDA Premium",   re:/\bcda\b/i},
   {k:"crunchyroll", l:"Crunchyroll",   re:/crunchyroll/i},
   {k:"disney",      l:"Disney+",       re:/disney/i},
-  {k:"hbo",         l:"HBO Max",       re:/hbo|^max$/i},
+  {k:"hbo",         l:"HBO Max",       re:/\bhbo\b|^max$/i},
   {k:"netflix",     l:"Netflix",       re:/netflix/i},
   {k:"player",      l:"Player",        re:/^player$/i},
   {k:"prime",       l:"Prime Video",   re:/^amazon prime video$|^prime video$|^amazon video$/i},
   {k:"skyshowtime", l:"SkyShowtime",   re:/sky ?showtime/i},
-  {k:"tvpvod",      l:"TVP VOD",       re:/tvp/i},
+  {k:"tvpvod",      l:"TVP VOD",       re:/\btvp\b/i},
 ];
 
 function myPlatforms(){ return Array.isArray(db.settings && db.settings.my_platforms) ? db.settings.my_platforms : []; }
@@ -29,11 +29,16 @@ function platAvailability(providerNames){
   const mineDefs = PLATFORMS.filter(p=>mine.includes(p.k));
   return names.some(n=>mineDefs.some(p=>p.re.test(n))) ? "ok" : "off";
 }
-// abonament, wypożyczenie i zakup – każda forma liczy się jako dostępność na danej platformie
-function itemPlatAvailability(item){
+// abonament, wypożyczenie i zakup – każda forma liczy się jako dostępność na danej platformie.
+// Dla seriali dodatkowo stacja/platforma produkująca (np. HBO, Netflix) – działa też
+// dla seriali jeszcze bez informacji o streamingu (np. przed premierą).
+function itemPlatNames(item){
   const wp = item && item.watch_providers;
-  return platAvailability(wp ? [...(wp.flatrate || []), ...(wp.rent || []), ...(wp.buy || []), ...(wp.ads || []), ...(wp.free || [])] : []);
+  const names = wp ? [...(wp.flatrate || []), ...(wp.rent || []), ...(wp.buy || []), ...(wp.ads || []), ...(wp.free || [])] : [];
+  if (item && item.type === TYPE_SERIES) names.push(...(item.networks || []), ...(item.production_companies || []));
+  return names.map(n=>typeof n === "string" ? n : (n && (n.provider_name || n.name)) || "").filter(Boolean);
 }
+function itemPlatAvailability(item){ return platAvailability(itemPlatNames(item)); }
 
 // Planowane: oznacz rekordy po każdym odświeżeniu tabeli
 (function(){
