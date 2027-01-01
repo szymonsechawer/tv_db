@@ -84,13 +84,9 @@ function renderSeriesGroupsTab(){
   const list = lists[sgFilter];
   const labels = [`Do obejrzenia (${todo.length})`, `Ukończone (${done.length})`, `Wszystkie (${all.length})`];
   const cards = list.map((g, i)=>{
-    const bits = [`${g.seen} obejrz.`];
-    if (g.planned) bits.push(`${g.planned} w planach`);
-    if (g.missing) bits.push(`${g.missing} brak`);
     return `<button type="button" class="sg-card" data-i="${i}">
       <div class="sg-top"><span class="sg-name">${escapeHtml(g.name)}</span><span class="sg-cnt">${g.seen} / ${g.total}</span></div>
-      <div class="sg-bar"><i style="width:${g.seen/g.total*100}%"></i></div>
-      <div class="sg-sub">${g.kind === "tag" ? "Tag" : "Kolekcja filmów"} · ${bits.join(" · ")}</div></button>`;
+</button>`;
   }).join("") || `<div class="lc-empty">${sgFilter === 1 ? "Żadna seria nie jest jeszcze ukończona." : "Brak serii. Dodaj tagi do tytułów albo dodaj filmy z kolekcji."}</div>`;
   root.innerHTML = `<div class="st-seg sg-seg">${labels.map((l, i)=>`<button type="button" data-f="${i}" class="${i === sgFilter ? "on" : ""}">${l}</button>`).join("")}</div>
     <div class="sg-list">${cards}</div>`;
@@ -101,7 +97,7 @@ function renderSeriesGroupsTab(){
 function sgStatusHtml(r){
   if (!r.item) return `<em class="sg-st miss">Nie masz</em>`;
   const s = r.item.status;
-  if (s === STATUS_WATCHED) return `<em class="sg-st seen">✓ Obejrzany</em>`;
+  if (s === STATUS_WATCHED) return `<em class="sg-st seen">Zakończony</em>`;
   if (s === STATUS_WATCHING) return `<em class="sg-st">Oglądasz</em>`;
   return `<em class="sg-st">${escapeHtml(STATUS_LABELS[s] || "W bazie")}</em>`;
 }

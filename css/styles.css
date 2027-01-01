@@ -1907,8 +1907,8 @@ body.menu-mode.on-rec #button-bar-sort-row{display:none !important;}
 .hb-legend + .hb-sub{margin-top:8px !important;}
 /* Serie */
 .sg-seg{margin:2px 0 10px;}.sg-seg button{font-size:12px !important;padding-left:2px !important;padding-right:2px !important;}
-.sg-list{display:flex;flex-direction:column;gap:8px;padding-bottom:20px;}
-.sg-card{display:block;width:100%;text-align:left;font:inherit;color:var(--text-light);background:var(--bg-entry);border:1px solid var(--border);border-radius:14px;padding:11px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.sg-list{display:flex;flex-direction:column;gap:6px;padding-bottom:20px;}
+.sg-card{display:block;width:100%;text-align:left;font:inherit;color:var(--text-light);background:var(--bg-entry);border:1px solid var(--border);border-radius:12px;padding:13px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .sg-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
 .sg-name{font-size:15.5px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .sg-cnt{flex:none;font-size:13px;font-weight:800;color:var(--text-muted);}
