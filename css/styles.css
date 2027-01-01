@@ -1796,16 +1796,18 @@ table.data tbody tr.pg-row.pg-book td{background:linear-gradient(90deg, rgba(229
 .dz-today{display:block;width:100%;margin:0 0 8px;padding:9px;border-radius:12px;border:1px solid #3b8fd9;background:rgba(59,143,217,.14);color:#6fb2ec;font:inherit;font-size:14px;font-weight:800;cursor:pointer;}
 .dz-card{background:var(--bg-entry);border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:10px;color:var(--text-light);}
 .dz-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:10.5px;color:var(--text-muted);text-align:center;margin-bottom:5px;font-weight:700;}
-.dz-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
-.dz-d{position:relative;height:52px;border:0;border-radius:8px;background:var(--bg-medium);padding:4px 5px;text-align:left;color:var(--text-muted);font:inherit;font-size:11px;cursor:pointer;}
+.dz-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;}
+.dz-d{position:relative;height:68px;border:0;border-radius:8px;background:var(--bg-medium);padding:4px 5px;text-align:left;color:var(--text-muted);font:inherit;font-size:11px;cursor:pointer;}
 .dz-d:disabled{cursor:default;}
 .dz-d.on{background:rgba(59,143,217,.16);color:#fff;}
 .dz-d.mx{background:rgba(224,164,60,.22);}
 .dz-d.today{box-shadow:inset 0 0 0 2px #fff;}
 .dz-d.today .dz-n{color:#fff;font-weight:800;}
-.dz-n{position:absolute;top:4px;left:5px;}
+.dz-n{position:absolute;top:5px;left:6px;font-size:13px;}
 .dz-d b{position:absolute;bottom:4px;right:6px;font-size:14px;color:#fff;font-weight:800;}
-.dz-dots{position:absolute;bottom:7px;left:5px;display:flex;gap:2px;}
+.dz-dots{position:absolute;top:9px;right:6px;display:flex;gap:2px;}
+.dz-hrs{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:10px;font-weight:700;color:var(--text-muted);white-space:nowrap;}
+.dz-d.on .dz-hrs{color:#cfd6df;}
 .dz-dots i,.dz-leg i,.dz-dot{display:inline-block;width:6px;height:6px;border-radius:50%;}
 .dz-dots i.e,.dz-leg i.e,.dz-dot.e{background:#3b8fd9;} .dz-dots i.m,.dz-leg i.m,.dz-dot.m{background:#4cc06e;}
 .dz-leg{display:flex;gap:14px;font-size:11.5px;color:var(--text-muted);margin-top:9px;align-items:center;}
