@@ -1925,3 +1925,7 @@ body.menu-mode.on-rec #button-bar-sort-row{display:none !important;}
 .sg-items .lc-card{border-left:1px solid var(--border) !important;min-height:56px;padding-top:8px !important;padding-bottom:8px !important;}
 .sg-items .lc-card .lc-when{color:var(--text-muted) !important;}
 .sg-items .lc-card.selected{background:rgba(127,127,127,.18);}
+.sg-items .lc-card .hm-t{font-size:13px;font-weight:600;}
+.sg-items .lc-card .hm-s{font-size:11px;font-weight:400;}
+.sg-items .lc-card .lc-when{font-size:11px;}
+.sg-items .lc-card{min-height:46px;padding-top:6px !important;padding-bottom:6px !important;}
