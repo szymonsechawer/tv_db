@@ -5,7 +5,24 @@
 
 function sgColName(t){ return String(t||"").replace(/\s*[-–:]?\s*kolekcja\s*[-–:]?\s*/i, " ").trim() || t; }
 function sgYear(d){ const m = String(d||"").match(/\d{4}/); return m ? m[0] : ""; }
-function sgItemDate(i){ return String(i.premiere_date || i.release_date || i.first_air_date || ""); }
+// Data do sortowania: pełna data premiery, jeśli da się ją ustalić z tego, co już jest w bazie
+function sgItemDate(i){
+  if (/^\d{4}-\d{2}-\d{2}/.test(i.release_full||"")) return i.release_full;
+  if (i.type === TYPE_MOVIE && Array.isArray(i.collection) && i.tmdb_id != null) {
+    const own = i.collection.find(p=>Number(p.id) === Number(i.tmdb_id));
+    if (own && /^\d{4}-\d{2}-\d{2}/.test(own.release_date||"")) return own.release_date;
+  }
+  if (i.type === TYPE_SERIES && Array.isArray(i.seasons)) {
+    let best = "";
+    for (const s of i.seasons) {
+      if (!(Number(s.number) > 0)) continue;
+      for (const d of [s.air_date, ...(s.episodes||[]).map(e=>e.air_date)]) if (/^\d{4}-\d{2}-\d{2}/.test(d||"") && (!best || d < best)) best = d;
+    }
+    if (best) return best;
+  }
+  const y = String(i.premiere_date || "").match(/\d{4}/);
+  return y ? y[0] + "-13" : "";   // sam rok: na końcu danego roku
+}
 function sgIsSeen(i){ return i.status === STATUS_WATCHED; }
 
 // Buduje wszystkie serie
