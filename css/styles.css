@@ -1885,3 +1885,18 @@ body.menu-mode.on-rec #button-bar-sort-row{display:none !important;}
 .rc-pager::-webkit-scrollbar{display:none;}
 .rc-page{flex:0 0 100%;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch;scroll-snap-align:start;scroll-snap-stop:always;padding:0 1px 24px;box-sizing:border-box;}
 .yr-card.yr-best{border:1.5px solid rgba(255,255,255,.85);}
+/* Twoje nawyki – szczegóły */
+.hb-sub{margin-top:14px !important;}
+.hb-parts{display:flex;flex-direction:column;gap:8px;}
+.hb-row{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--text-light);}
+.hb-row .sx-ic{flex:none;color:var(--text-muted);display:flex;}.hb-row .sx-ic svg{width:18px;height:18px;}
+.hb-l{flex:0 0 92px;font-weight:700;line-height:1.15;}.hb-l small{display:block;font-weight:600;color:var(--text-muted);font-size:11px;}
+.hb-bar{flex:1;height:8px;border-radius:4px;background:rgba(127,127,127,.22);overflow:hidden;}.hb-bar i{display:block;height:100%;background:#3b8fd9;border-radius:4px;}
+.hb-v{flex:0 0 52px;text-align:right;font-weight:800;line-height:1.15;}.hb-v small{display:block;font-weight:600;color:var(--text-muted);font-size:11px;}
+.hb-week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;}
+.hb-col{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;}
+.hb-col small{font-size:10.5px;color:var(--text-muted);font-weight:700;white-space:nowrap;}
+.hb-vbar{width:100%;max-width:26px;height:80px;border-radius:6px;background:rgba(127,127,127,.18);display:flex;align-items:flex-end;overflow:hidden;}
+.hb-vbar i{display:block;width:100%;background:#3b8fd9;border-radius:6px;}
+.hb-col b{font-size:12px;color:var(--text-light);}
+.hb-split .sx-mini small:last-child{margin-top:3px;}

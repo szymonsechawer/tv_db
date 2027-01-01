@@ -352,8 +352,10 @@ function sxRenderGeneral(s){
     const peak = hours.indexOf(Math.max(...hours));
     const part = peak >= 6 && peak < 12 ? "rano" : peak >= 12 && peak < 18 ? "po południu" : peak >= 18 ? "wieczorem" : "w nocy";
     const partIc = peak >= 6 && peak < 12 ? "morning" : peak >= 12 && peak < 18 ? "day" : peak >= 18 ? "evening" : "night";
+    const wdMin = new Array(7).fill(0);   // ulubiony dzień wg czasu oglądania (spójnie z wykresem dni tygodnia)
+    for (const e of detailed) wdMin[(new Date(e.ts).getDay()+6)%7] += e.min||0;
     const fact = (ic, val, lbl)=>`<div class="st-fact">${sxIc(ic)}<b>${val}</b><small>${lbl}</small></div>`;
-    html += sxCard("Twoje nawyki", `<div class="st-facts">${fact("cal", WD_FULL[wd.indexOf(Math.max(...wd))], "ulubiony dzień")}${fact(partIc, `ok. ${peak}:00`, `najczęściej ${part}`)}${fact("bolt", dni(best), "najdłuższa seria")}</div>`);
+    html += sxCard("Twoje nawyki", `<div class="st-facts">${fact("cal", WD_FULL[wdMin.indexOf(Math.max(...wdMin))], "ulubiony dzień")}${fact(partIc, `ok. ${peak}:00`, `najczęściej ${part}`)}${fact("bolt", dni(best), "najdłuższa seria")}</div>` + sxHabitsDetail(detailed));
   }
   // Porównanie: miesiąc / rok w jednej karcie z przełącznikiem
   const body = (h)=>h.replace(/^<div class="sx-card"><h3>([^<]*)<\/h3>/, '<div class="st-sub">$1</div>').replace(/<\/div>$/, "");
@@ -486,4 +488,44 @@ function renderStatsExtra(s){
   try { sxRenderGeneral(s || computeStats()); } catch(e) { console.error(e); }
   try { sxRenderSeries(); } catch(e) { console.error(e); }
   try { sxRenderMovies(); } catch(e) { console.error(e); }
+}
+
+// Szczegóły nawyków: pora dnia, dni tygodnia, dni robocze a weekend (wg czasu oglądania)
+function sxHabitsDetail(entries){
+  if (!entries.length) return "";
+  const fmtH = (m)=>{ const h = m/60; return h >= 10 ? `${Math.round(h)} h` : `${(Math.round(h*10)/10).toString().replace(".", ",")} h`; };
+  const total = entries.reduce((a,e)=>a + (e.min||0), 0) || 1;
+  // pora dnia
+  const parts = [
+    {ic:"morning", l:"Rano", r:"6–12", m:0},
+    {ic:"day", l:"Po południu", r:"12–18", m:0},
+    {ic:"evening", l:"Wieczorem", r:"18–23", m:0},
+    {ic:"night", l:"W nocy", r:"23–6", m:0},
+  ];
+  const wdM = new Array(7).fill(0);
+  let first = Infinity;
+  for (const e of entries) {
+    const d = new Date(e.ts), h = d.getHours();
+    const k = h >= 6 && h < 12 ? 0 : h >= 12 && h < 18 ? 1 : h >= 18 && h < 23 ? 2 : 3;
+    parts[k].m += e.min||0;
+    wdM[(d.getDay()+6)%7] += e.min||0;
+    if (e.ts < first) first = e.ts;
+  }
+  const pMax = Math.max(...parts.map(p=>p.m)) || 1;
+  const partRows = parts.map(p=>`<div class="hb-row">${sxIc(p.ic)}<span class="hb-l">${p.l}<small>${p.r}</small></span><span class="hb-bar"><i style="width:${p.m/pMax*100}%"></i></span><span class="hb-v">${fmtH(p.m)}<small>${Math.round(p.m/total*100)}%</small></span></div>`).join("");
+  // dni tygodnia
+  const WD = ["Pn","Wt","Śr","Cz","Pt","So","Nd"];
+  const wMax = Math.max(...wdM) || 1;
+  const cols = wdM.map((m,i)=>`<div class="hb-col"><small>${fmtH(m)}</small><span class="hb-vbar"><i style="height:${Math.max(3, m/wMax*100)}%"></i></span><b>${WD[i]}</b></div>`).join("");
+  // dni robocze a weekend: średnio na dzień od pierwszego wpisu
+  const start = new Date(first); start.setHours(0,0,0,0);
+  const today = new Date(); today.setHours(0,0,0,0);
+  let nWork = 0, nWeek = 0;
+  for (const d = new Date(start); d <= today; d.setDate(d.getDate()+1)) { const w = d.getDay(); if (w === 0 || w === 6) nWeek++; else nWork++; }
+  const mWork = wdM.slice(0,5).reduce((a,b)=>a+b,0), mWeek = wdM[5] + wdM[6];
+  const avg = (m,n)=>n ? fmtH(m/n) : "0 h";
+  const split = `<div class="sx-two hb-split"><div class="sx-mini"><small>Dni robocze</small><b>${avg(mWork,nWork)}</b><small>śr. dziennie · ${Math.round(mWork/total*100)}% czasu</small></div><div class="sx-mini"><small>Weekend</small><b>${avg(mWeek,nWeek)}</b><small>śr. dziennie · ${Math.round(mWeek/total*100)}% czasu</small></div></div>`;
+  return `<div class="st-sub hb-sub">Pora dnia</div><div class="hb-parts">${partRows}</div>
+    <div class="st-sub hb-sub">Dni tygodnia</div><div class="hb-week">${cols}</div>
+    <div class="st-sub hb-sub">Dni robocze a weekend</div>${split}`;
 }
