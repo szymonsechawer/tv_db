@@ -16,9 +16,6 @@ const PLATFORMS = [
   {k:"hbo",         l:"HBO Max",       re:/hbo|^max$/i},
   {k:"skyshowtime", l:"SkyShowtime",   re:/sky ?showtime/i},
   {k:"polsat",      l:"Polsat Box Go", re:/polsat/i},
-  {k:"viaplay",     l:"Viaplay",       re:/viaplay/i},
-  {k:"mubi",        l:"MUBI",          re:/mubi/i},
-  {k:"paramount",   l:"Paramount+",    re:/paramount/i},
 ];
 
 function myPlatforms(){ return Array.isArray(db.settings && db.settings.my_platforms) ? db.settings.my_platforms : []; }
