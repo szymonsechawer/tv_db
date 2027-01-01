@@ -29,6 +29,8 @@ function dzEntries(){
   }
   return out;
 }
+// krótki czas do kratki kalendarza: "45 min", "1,5 h", "12 h"
+function dzShort(min){ if (min < 60) return `${Math.round(min)} min`; const h = min/60; return `${h >= 10 ? Math.round(h) : (Math.round(h*10)/10).toString().replace(".", ",")} h`; }
 function dzFmt(min){ const h = Math.floor(min/60), m = Math.round(min%60); return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`; }
 
 // Grupy dnia: jeden wiersz na tytuł
@@ -83,7 +85,7 @@ function renderDiaryTab(){
     const hasE = l.some(x=>x.kind === "ep"), hasM = l.some(x=>x.kind === "mov");
     const today = isCur && d === now.getDate();
     cells += `<button type="button" class="dz-d${n ? " on" : ""}${today ? " today" : ""}" ${n ? `data-d="${d}"` : "disabled"}>
-      <span class="dz-n">${d}</span>${n ? `<span class="dz-dots">${hasE ? '<i class="e"></i>' : ""}${hasM ? '<i class="m"></i>' : ""}</span>` : ""}</button>`;
+      <span class="dz-n">${d}</span>${n ? `<span class="dz-dots">${hasE ? '<i class="e"></i>' : ""}${hasM ? '<i class="m"></i>' : ""}</span><span class="dz-hrs">${dzShort(l.reduce((a,x)=>a + x.min, 0))}</span>` : ""}</button>`;
   }
   const eps = month.filter(x=>x.kind === "ep").length, movs = month.filter(x=>x.kind === "mov").length;
   const mins = month.reduce((a,x)=>a + x.min, 0);
