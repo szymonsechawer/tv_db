@@ -1872,3 +1872,5 @@ body.menu-mode.on-rec #button-bar-sort-row{display:none !important;}
 .rc-card.rc-loading{opacity:.55;}
 .rc-legend{display:flex;gap:14px;margin:2px 4px 8px;font-size:12px;font-weight:700;color:var(--text-muted);}
 .rc-lg{--hc:#3b8fd9;display:flex;align-items:center;gap:6px;}.rc-lg.hm-mov{--hc:#4cc06e;}.rc-lg::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--hc);}
+.rc-list .rc-card .rc-kind{margin-top:1px;}
+.rc-list .rc-card{padding:6px 14px !important;}
