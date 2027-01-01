@@ -77,7 +77,7 @@ function renderSeriesGroupsTab(){
   if (sgOpenKey && !open) sgOpenKey = null;
   if (open) {
     sgOpenName = open.name;
-    root.innerHTML = `<button type="button" class="sg-back">‹ Wszystkie serie</button><div class="lc-list sg-items"></div>`;
+    root.innerHTML = `<div class="sg-backbar"><button type="button" class="sg-back">‹ Wszystkie serie</button></div><div class="lc-list sg-items"></div>`;
     root.querySelector(".sg-back").addEventListener("click", ()=>{ sgOpenKey = null; renderSeriesGroupsTab(); });
     const entries = open.rows.map(r=>({
       title: r.item.title,
