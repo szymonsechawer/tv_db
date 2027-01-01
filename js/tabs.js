@@ -121,6 +121,8 @@ function switchMainTab(tab){
     if (typeof renderHome === "function") renderHome();
   } else if (tab==="flags") {
     if (typeof renderFlagsTab === "function") renderFlagsTab();
+  } else if (tab==="recommended") {
+    if (typeof renderRecommendedTab === "function") renderRecommendedTab();
   } else if (tab==="diary") {
     if (typeof renderDiaryTab === "function") renderDiaryTab();
   } else if (tab==="achievements") {
