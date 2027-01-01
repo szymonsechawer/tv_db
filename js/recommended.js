@@ -1,6 +1,6 @@
 // ============================================================
 // recommended.js — zakładka "Polecane" w Filmach i Serialach:
-// Zakładka "Polecane" w Więcej: 25 filmów + 25 seriali z TMDb "Trending" (tydzień).
+// Zakładka "Polecane" w Więcej: 50 filmów + 50 seriali z TMDb "Trending" (tydzień).
 // Pokazuje tylko tytuły, których nie ma nigdzie w bazie.
 // ============================================================
 const REC_CACHE_PREFIX = "tv_db_rectr_";
@@ -49,7 +49,7 @@ async function recFetchTop(type){
   }
   return out;
 }
-const REC_PER_TYPE = 25;
+const REC_PER_TYPE = 50;
 let recTabBusy = false;
 let recPage = 0;   // 0 = Seriale, 1 = Filmy (przesuwane palcem)
 async function recRefreshAll(manual){
